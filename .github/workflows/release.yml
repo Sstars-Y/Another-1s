@@ -26,7 +26,11 @@ jobs:
       - name: 检查礼物格式、AI 接口和示例来信
         run: |
           node checks/codec.js
+          node checks/story-codec.js
+          node checks/story-skills.js
+          node checks/clues.js
           node checks/director.js
+          node checks/story.js
           node checks/sample.js
           python3 pack.py --pages
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf

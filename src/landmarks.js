@@ -5,6 +5,84 @@ const snow=mat(0xf4f8ff),marble=mat(0xffe2b7),brick=mat(0x984238),plaster=mat(0x
 const brass=mat(0xebaa43,.64),slate=mat(0x193653),pine=mat(0x185141),ink=mat(0x20242e);
 const copper=mat(0x227274,.5),wood=mat(0x69312a),red=mat(0xc62935),glass=pure(0xffdf89),light=pure(0xfff8c6);
 
+// A small station on the inside of the curve. The clock enamel and the
+// lettering use a single texture.
+export function platform(parent){
+ const g=group(parent,-.598,0,1.794);
+ g.rotation.y=-.123;
+ const plaque=group(g,0,.084,0);
+ const trim=mat(0x123e40),hide=mat(0x98421d);
+ for(const x of [-.244,.244]){
+  cyl(g,trim,x,.348,0,.013,.018,.696,10);
+  cyl(g,brass,x,.05,0,.027,.039,.082,12);
+  cyl(g,brass,x,.344,0,.023,.022,.021,12);
+  ell(plaque,brass,x,.624,0,.022);
+  ell(plaque,snow,x,.64,0,.024,.011,.024);
+  ell(g,snow,x,.006,0,.068,.021,.069);
+ }
+ box(plaque,trim,0,.469,0,.59,.178,.046);
+ box(plaque,brass,0,.469,.025,.57,.158,.012);
+ box(plaque,trim,0,.571,0,.641,.035,.099);
+ ell(plaque,snow,0,.59,0,.329,.023,.072);
+ for(let i=0;i<11;i++)ell(plaque,light,(i-5)*.056,.561,.049,.007);
+ const dial=tex(1024,256,(c,w,h)=>{
+  c.fillStyle='#104142';c.fillRect(0,0,w,h);
+  c.fillStyle='#ffedc3';c.beginPath();c.arc(136,128,99,0,tau);c.fill();
+  c.save();c.translate(136,128);c.fillStyle='#312330';
+  for(let i=0;i<12;i++){c.rotate(tau/12);c.fillRect(-4,-91,8,19)}
+  c.rotate(-tau/60);c.fillRect(-4,-69,8,73);c.rotate(tau*11/720);c.fillRect(-6,-48,12,56);
+  c.restore();
+  c.fillStyle='#ffe9bb';c.textAlign='center';c.textBaseline='middle';
+  c.font='bold 106px Georgia, serif';c.fillText('N O Ë L',634,97);
+  c.font='bold 48px Georgia, serif';c.fillText('P L A T F O R M   ·   2 5',634,190);
+  c.fillStyle='#deb262';c.fillRect(274,37,5,182);
+ });
+ mesh(plaque,new T.PlaneGeometry(.553,.142),new T.MeshBasicMaterial({map:dial}),0,.469,.032);
+ for(const [x,z,y,angle,col] of [[-.316,.091,.061,.432,hide],[-.328,.101,.174,.117,red],[.281,.064,.061,-.221,copper]]){
+  const luggage=group(g,x,y,z);luggage.rotation.y=angle;
+  box(luggage,col,0,0,0,.181,.108,.102);
+  box(luggage,wood,0,.025,0,.187,.007,.105);
+  for(const d of [-1,1]){
+   box(luggage,marble,.056*d,0,0,.012,.112,.106);
+   box(luggage,brass,.056*d,.022,.055,.021,.021,.006);
+  }
+  wire(luggage,wood,[[-.029,.052,0],[-.02,.072,0],[.02,.072,0],[.029,.052,0]],.006,8);
+ }
+ shadow(g,0,0,1.08,.318);
+ return bake(g);
+}
+
+// A red-breasted robin on the illuminated sill gives each close-up a
+// small subject in front of the glass, sized for that building's windows.
+export function windowRobin(parent,site){
+ const [x,y,z,yaw,size]=site==='coast'?[.332,1.187,-.027,-.177,1]
+  :site==='library'?[1.275,.897,-.019,-.083,.91]:[1.382,.431,.862,-.38,.597];
+ const sill=group(parent,x,y,z);sill.rotation.y=yaw;sill.scale.setScalar(size);
+ if(site!=='library'){
+  box(sill,wood,0,-.018,0,.381,.026,.131);
+  box(sill,brass,0,-.035,0,.362,.009,.119);
+  for(const d of [-1,1])box(sill,wood,.107*d,-.052,-.005,.027,.097,.022).rotation.x=.82;
+ }
+ ell(sill,snow,0,.002,.015,.203,.022,.082);
+ const bird=group(sill,.045,.022,.045);bird.rotation.y=-.943;
+ const plumage=mat(0x704238),chest=mat(0xdc5622);
+ ell(bird,plumage,0,.084,0,.063,.066,.083).rotation.x=-.45;
+ ell(bird,marble,0,.067,.015,.058,.047,.072);
+ ell(bird,chest,0,.092,.045,.056,.052,.054);
+ ell(bird,plumage,0,.132,.036,.054,.054,.059);
+ ell(bird,chest,0,.127,.065,.044,.041,.041);
+ cyl(bird,brass,0,.134,.115,0,.015,.042,8).rotation.x=tau/4;
+ for(const d of [-1,1]){
+  ell(bird,wood,d*.058,.085,-.028,.017,.043,.076).rotation.x=-.305;
+  ell(bird,ink,d*.04,.144,.074,.009);
+  ell(bird,light,d*.044,.147,.08,.003);
+  ell(bird,plumage,d*.015,.089,-.104,.02,.01,.062).rotation.x=.354;
+  cyl(bird,wood,d*.021,.021,0,.004,.003,.04,6).rotation.x=-.185;
+  ell(bird,wood,d*.021,.004,.011,.006,.004,.022);
+ }
+ return bake(sill);
+}
+
 function arch(g,m,x,y,z,w,h){
  const r=w/2,shape=new T.Shape();
  shape.moveTo(-r,0);shape.lineTo(-r,h-r);shape.absarc(0,h-r,r,Math.PI,0,true);

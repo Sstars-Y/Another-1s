@@ -1,3 +1,4 @@
+import {storyboard} from './storyboard.js';
 import {imagine} from './wish.js';
 import {studio,styled} from './studio.js';
 import {director} from './director.js';
@@ -8,7 +9,7 @@ const fields=['to','from','memory','note'];
 const places={town:'小镇',library:'图书馆',coast:'灯塔'};
 const skies={winter:'冬夜',aurora:'极光',dawn:'晨曦'};
 const labels={heart:'想说的话',hug:'抱住对方时，想说什么？',wish:'想一起实现的愿望',question:'想问对方的话'};
-const blankExtras=()=>({pins:[],ink:[],history:[],invite:'heart'});
+const blankExtras=()=>({pins:[],ink:[],history:[],invite:'heart',chapters:[]});
 export function extrasFrom(custom={}){
  const extra=blankExtras();
  for(const key in extra)if(custom[key]!=null)extra[key]=custom[key];
@@ -16,7 +17,7 @@ export function extrasFrom(custom={}){
 }
 export function workshop(scene,{current,commit,restore,preview}){
  const modal=$('letter'),form=$('wishes');
- let design,extra,reply=false,painting=0,session=0,seed;
+ let design,extra,chosen=false,undo=null,reply=false,painting=0,session=0,seed;
  const draft=()=>Object.fromEntries(fields.map(k=>[k,$(k).value.trim()]));
  function draftGift(){
   const info=draft();
@@ -27,7 +28,7 @@ export function workshop(scene,{current,commit,restore,preview}){
   $('delivery').textContent='';$('copyField').hidden=true;$('copyField').value='';
  }
  function repaint(){
-  if(!modal.open || $('studio').open)return;
+  if(!modal.open || $('studio').open || $('storyboard').open)return;
   const {custom}=draftGift();
   $('designCaption').textContent=places[custom.site]+' · '+skies[custom.sky];
   scene.environment(custom);scene.configure(custom.looks,custom.place);scene.memento(custom.motif);
@@ -37,6 +38,8 @@ export function workshop(scene,{current,commit,restore,preview}){
  }
  function refresh(){
   clear();
+  $('arrange').querySelector('span').textContent=extra.chapters.length?'编辑故事 · '+extra.chapters.length+' 幕':'把回忆写成三幕';
+  $('undoStory').hidden=!undo;
   for(const b of $('invites').children)b.setAttribute('aria-pressed',b.dataset.invite===extra.invite);
   $('inkEntry').hidden=extra.invite!=='heart'&&!extra.ink.length;
   $('inkEntry').textContent=extra.ink.length?'已画好半颗心 · 重画':'亲手画下左半颗心';
@@ -52,7 +55,7 @@ export function workshop(scene,{current,commit,restore,preview}){
  }
  function open(back=false){
   const data=current();
-  reply=back;seed=data.base;
+  undo=null;chosen=!back&&(data.inbox||data.authored);reply=back;seed=data.base;
   design=structuredClone(data.design);
   extra=structuredClone(data.extra);
   const values={...data.info};
@@ -64,8 +67,8 @@ export function workshop(scene,{current,commit,restore,preview}){
    // Keep the actual colors and memento when changing the author.
    design.looks=structuredClone(data.custom.looks);design.motif=data.custom.motif;
   }
-  $('letterTitle').textContent=reply?'在这场雪里回信':'给你的一场雪';
-  $('seal').querySelector('span').textContent=reply?'封好回信':'封存这一秒';
+  $('letterTitle').textContent=reply?'在这场雪里回信':'给谁寄这场雪？';
+  $('seal').querySelector('span').textContent=reply?'封好回信':'做好了，去分享';
   $('pastLetter').hidden=!extra.history.length;
   const prior=extra.history.at(-1);
   $('pastLetter').textContent=prior?(prior.from||'上一封信')+' · '+prior.line:'';
@@ -82,6 +85,30 @@ export function workshop(scene,{current,commit,restore,preview}){
    merge(design,changes);refresh();
   }
  });
+ $('arrange').onclick=storyboard(scene,editor,{
+  get:()=>({...draft(),...extra,chosen,design,custom:draftGift().custom}),
+  apply(changes){
+   const before={chapters:extra.chapters,note:$('note').value,invite:extra.invite,looks:design.looks};
+   extra.chapters=changes.chapters;
+   if(changes.note!==undefined)$('note').value=changes.note;
+   if(changes.invite)extra.invite=changes.invite;
+   if(changes.looks)design.looks=structuredClone(changes.looks);
+   // Undo only values that came from the proposal. Keep later manual edits.
+   undo=()=>{
+    extra.chapters=before.chapters;
+    if($('note').value===changes.note)$('note').value=before.note;
+    if(!chosen&&extra.invite===changes.invite)extra.invite=before.invite;
+    changes.looks?.forEach((look,i)=>{
+     for(const [k,v] of Object.entries(look)){
+      if(!(k in before.looks[i])&&design.looks[i][k]===v)delete design.looks[i][k];
+     }
+    });
+   };
+   refresh();
+  },
+  restore:refresh
+ });
+ $('undoStory').onclick=()=>{undo?.();undo=null;refresh()};
  const keeps=keepsake({get:()=>extra,apply:data=>{Object.assign(extra,data);refresh()}});
  $('personal').onclick=$('editCopy').onclick=()=>open();
  $('writeBack').onclick=()=>open(current().inbox);
@@ -89,7 +116,7 @@ export function workshop(scene,{current,commit,restore,preview}){
  $('hideNotes').onclick=()=>keeps.open();
  $('inkEntry').onclick=()=>{keeps.open();$('ks-ink').click()};
  $('dress').onclick=$('scenePreview').onclick=()=>$('customize').click();
- for(const b of $('invites').children)b.onclick=()=>{extra.invite=b.dataset.invite;refresh()};
+ for(const b of $('invites').children)b.onclick=()=>{chosen=true;extra.invite=b.dataset.invite;refresh()};
  form.addEventListener('input',e=>{
   clear();
   if(e.target.id==='note')$('note').setCustomValidity($('note').required&&!$('note').value.trim()?'请留一句话。':'');

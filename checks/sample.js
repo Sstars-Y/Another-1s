@@ -18,6 +18,14 @@ const notes = {
   bench:'那袋栗子里有一颗双胞胎。你掰开，挑了胖的那半颗给我。',
   window:'还记得末班车上那扇起雾的窗吗？上次是你先画的。这回换我。'
 };
+const chapters = [
+  {site:'coast',sky:'aurora',shot:'wide',motif:'sea',
+   text:'那年平安夜，海风很大。我把热栗子揣进了大衣口袋。'},
+  {site:'town',sky:'winter',shot:'rail',motif:'train',
+   text:'跑到站台，刚好赶上末班车。你说手好冷。'},
+  {site:'coast',sky:'aurora',shot:'pair',motif:'sea',
+   text:'我把栗子往里挪了挪，给你的手腾了个地方。'}
+];
 const choices = {site:'coast',sky:'aurora',snow:'light',place:'bridge',motif:'sea'};
 const output = resolve('release','第61秒-示例来信.html');
 const failures = [];
@@ -76,6 +84,24 @@ async function write() {
   await page.mouse.up();
   await page.locator('#ks-status').filter({hasText:'已画半颗心'}).waitFor();
   await click('#ks-save');
+  await click('#arrange');
+  await page.locator('#storyboard[open]').waitFor();
+  const tabs = page.locator('#storyTabs button');
+  for (const [i,chapter] of chapters.entries()) {
+    await tabs.nth(i).click();
+    for (const key of ['site','sky','shot','motif']) {
+      const selector = '#story'+key[0].toUpperCase()+key.slice(1);
+      await page.locator(selector).selectOption(chapter[key]);
+    }
+    await page.locator('#storyText').fill(chapter.text);
+  }
+  // Keep the hand-selected outfits, invitation and handwritten closing line.
+  for (const id of ['storyLook','storyInvite']) {
+    const option = page.locator('#'+id);
+    if (await option.isVisible() && await option.isChecked()) await option.uncheck();
+  }
+  await click('#storyApply');
+  await page.locator('#storyboard').waitFor({state:'hidden'});
   await click('#seal');
   await page.locator('#sharing[open]').waitFor();
   const [file] = await Promise.all([page.waitForEvent('download'),click('#saveGift')]);
@@ -85,6 +111,10 @@ async function write() {
   assert.ok(gift);
   assert.deepEqual(gift.info,{to:letter.to,from:letter.from,memory:'',note:letter.note});
   for (const [key,value] of Object.entries(choices)) assert.equal(gift.custom[key],value);
+  assert.equal(gift.custom.looks[0].style,'long');
+  assert.equal(gift.custom.looks[0].hat,'beret');
+  assert.equal(gift.custom.looks[1].scarf,'#ffbf49');
+  assert.deepEqual(gift.custom.chapters,chapters);
   assert.equal(gift.custom.invite,'heart');
   assert.ok(gift.custom.ink.length>35);
   assert.deepEqual(gift.custom.pins,Object.entries(notes).map(([spot,text]) => ({spot,text,photo:''})));
@@ -110,7 +140,20 @@ async function receive() {
     await tap('#advance');
   }
   await phase('street');
+  for (const [i,chapter] of chapters.entries()) {
+    const caption = page.locator('#chapterCaption');
+    await caption.filter({hasText:chapter.text}).waitFor();
+    assert.equal(await page.locator('#chapterIndex').textContent(),'0'+(i+1)+' / 03');
+    assert.equal(await page.locator('#chapterText').textContent(),chapter.text);
+    assert.equal(await page.locator('#chapterNav').isVisible(),true);
+    assert.equal(await page.locator('#chapterBack').isDisabled(),i===0);
+    assert.equal(await page.locator('#pins').isHidden(),true);
+    await capture('chapter'+(i+1));
+    await tap('#advance');
+  }
   await page.locator('[data-pin=window]').waitFor();
+  assert.equal(await page.locator('#chapterCaption').isHidden(),true);
+  assert.equal(await page.locator('#chapterNav').isHidden(),true);
   await capture('street');
   for (const [spot,text] of Object.entries(notes)) {
     await tap('[data-pin='+spot+']');
@@ -130,7 +173,7 @@ async function receive() {
     await phase('final');await capture('final');
   }
   assert.deepEqual(failures,[]);
-  console.log('PASS offline recipient, 3 notes, matching heart prompt and 390x844 screenshots');
+  console.log('PASS offline recipient, 3 chapters, 3 notes, matching heart prompt and 390x844 screenshots');
 }
 
 try {

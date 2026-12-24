@@ -1,1 +1,1 @@
-{"name":"a-winter-second","private":true,"version":"1.0.0","type":"module","scripts":{"build":"node build.js","verify":"node checks/check.js"},"dependencies":{"qrcode-generator":"2.0.4","three":"0.180.0"},"devDependencies":{"esbuild":"0.27.7","jsqr":"1.4.0","playwright-core":"1.60.0"}}
+{"name":"a-winter-second","private":true,"version":"1.1.0","type":"module","scripts":{"build":"node build.js","verify":"node checks/check.js"},"dependencies":{"qrcode-generator":"2.0.4","three":"0.180.0"},"devDependencies":{"esbuild":"0.27.7","jsqr":"1.4.0","playwright-core":"1.60.0"}}

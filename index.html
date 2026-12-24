@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#091625"><title>第 61 秒 · The 61st Second</title>
+<meta name="theme-color" content="#091625"><title>第 61 秒 · 一份可以走进去的圣诞礼物</title>
+<meta name="description" content="把回忆和照片藏进一座雪中的小镇，做成一份能走进去、能回信的圣诞礼物。">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="immersive.css"><link rel="stylesheet" href="story.css"><link rel="stylesheet" href="keepsake.css"><link rel="stylesheet" href="director.css"><link rel="stylesheet" href="unveil.css"></head>
 <body data-phase="home">
 <section id="unavailable" hidden role="alert">
@@ -37,13 +38,13 @@
 <canvas id="galaxy"></canvas><div id="shade"></div><canvas id="sky"></canvas>
 <div id="snowclock"></div><div id="midnight" hidden>00:00:00</div>
 <div id="landing" class="hero">
- <div class="kicker"><i></i>THE 61<sup>ST</sup> SECOND<i></i></div>
+ <div class="kicker"><i></i>一份可以走进去的圣诞礼物<i></i></div>
  <h1>第<em>61</em>秒</h1>
  <div class="orn" aria-hidden="true"><b></b><svg><use href="#flake"/></svg><b></b></div>
- <p id="intro">如果平安夜多出一秒，<br>你想用它来见谁？</p>
+ <p id="intro">把回忆和照片藏进小镇，<br>约一个人，在第 61 秒见面。</p>
  <div id="homeActions">
-  <button id="personal" class="primary"><svg><use href="#envelope"/></svg><span>为一个人创造圣诞</span></button>
-  <button id="wind" class="plain"><svg><use href="#key"/></svg><span>先去看看</span></button>
+  <button id="personal" class="primary"><svg><use href="#envelope"/></svg><span>制作圣诞礼物</span></button>
+  <button id="wind" class="plain"><svg><use href="#key"/></svg><span>拆开示例礼物</span></button>
  </div>
  <div id="endActions" hidden>
   <button id="download" class="primary"><svg><use href="#save"/></svg>留住这一秒</button>
@@ -51,6 +52,9 @@
  </div>
 </div>
 <div id="pins" hidden></div>
+<div id="chapterCaption" hidden aria-live="polite" aria-atomic="true">
+ <div id="chapterIndex"></div><div id="chapterText"></div>
+</div>
 <button id="previous" class="capsule" hidden><svg><use href="#envelope"/></svg>往来信件</button>
 <section id="still" hidden>
   <div id="stillTime">23:59:60</div>
@@ -58,6 +62,10 @@
   <p id="stillNote"></p>
 </section>
 <div id="controls" hidden>
+  <div id="chapterNav" hidden>
+   <button id="chapterBack" class="plain">上一幕</button>
+   <button id="chapterSkip" class="plain">跳过</button>
+  </div>
   <button id="advance" aria-live="polite"><span id="guide"></span><svg aria-hidden="true"><use href="#next"/></svg></button>
   <div id="track" aria-hidden="true"><div></div></div>
   <p id="meetPrompt" hidden></p><div id="choices" hidden><button data-kind="hug">拥抱</button><button data-kind="heart">比心</button><button data-kind="palm">牵手</button><button data-kind="wait">并肩</button></div>
@@ -75,15 +83,19 @@
 </div>
 <nav><button id="explore" class="capsule" aria-label="AR / VR"><svg><use href="#visor"/></svg>AR / VR</button><button id="hands" class="capsule" aria-label="手势互动" aria-pressed="false"><svg><use href="#hand"/></svg><span>手势互动</span></button><button id="full" class="circle" aria-label="全屏"><svg><use href="#expand"/></svg></button></nav>
 </header>
-<footer><button id="auto" class="plain"><svg><use href="#play"/></svg><span>自动放映</span></button><button id="importGift" class="plain" hidden><svg><use href="#envelope"/></svg>打开礼物</button><input type="file" id="importFile" hidden accept=".html,text/html"><div id="date">DECEMBER <strong>24</strong><i></i>23:59</div></footer>
+<footer><button id="auto" class="plain"><svg><use href="#play"/></svg><span>自动放映</span></button><button id="importGift" class="plain" hidden><svg><use href="#envelope"/></svg>导入来信</button><input type="file" id="importFile" hidden accept=".html,text/html"><div id="date">DECEMBER <strong>24</strong><i></i>23:59</div></footer>
 <div id="tip" role="status"></div>
 <dialog id="letter" aria-labelledby="letterTitle"><form id="wishes" autocomplete="off"><button type="button" class="close circle" aria-label="关闭"><svg><use href="#x"/></svg></button>
- <h2 id="letterTitle">给你的一场雪</h2>
+ <h2 id="letterTitle">给谁寄这场雪？</h2>
  <div class="workbench">
   <section>
-   <div class="names"><label>写给<input id="to" maxlength="12" placeholder="你的名字"></label>
-    <label>署名<input id="from" maxlength="12" placeholder="我的名字"></label></div>
-   <label>那天发生了什么？ <span>原文不放进礼物</span><textarea id="memory" maxlength="350" rows="2" placeholder="图书馆门口的初雪，你戴着蓝围巾。"></textarea></label>
+   <div class="names"><label>写给<input id="to" maxlength="12" placeholder="对方的名字"></label>
+    <label>署名<input id="from" maxlength="12" placeholder="你的名字"></label></div>
+   <label>你们的故事 <span>回忆原文不会寄出</span><textarea id="memory" maxlength="350" rows="3" placeholder="我们在图书馆认识，毕业后去了不同的城市。下次见面，想一起去看海。"></textarea></label>
+   <div class="story-entry">
+    <button type="button" id="arrange"><span>把回忆写成三幕</span><svg><use href="#next"/></svg></button>
+    <button type="button" id="undoStory" class="plain" hidden>撤销</button>
+   </div>
    <div class="createTools">
     <button type="button" id="ask" class="capsule">用 AI 布置</button>
     <button type="button" id="dress" class="capsule">人物与风景</button>
@@ -100,7 +112,7 @@
    </div>
    <button type="button" id="inkEntry" class="plain">亲手画下左半颗心</button>
    <label><span id="noteLabel">想说的话</span><textarea id="note" rows="3" maxlength="48" placeholder="有句话，我留到了今天。"></textarea></label>
-   <button id="seal" type="submit" class="primary"><svg><use href="#key"/></svg><span>封存这一秒</span></button>
+   <button id="seal" type="submit" class="primary"><svg><use href="#key"/></svg><span>做好了，去分享</span></button>
    <button id="testStory" type="button" class="plain">先看完整故事</button>
   </section>
  </div>
@@ -112,6 +124,45 @@
  <output id="delivery" role="status"></output>
  <input id="copyField" readonly hidden aria-label="礼物链接">
 </form></dialog>
+<dialog id="storyboard" aria-labelledby="storyTitle">
+ <button class="close circle" aria-label="取消编排"><svg><use href="#x"/></svg></button>
+ <h2 id="storyTitle">我们的三幕</h2>
+ <div class="story-grid">
+  <section>
+   <div class="story-picture">
+    <canvas id="storyStill" width="840" height="574" aria-label="当前一幕的画面"></canvas>
+    <div id="storySubtitle"></div>
+   </div>
+   <div id="storyTabs" role="group" aria-label="切换画面"></div>
+  </section>
+  <section>
+   <label>这一幕的话<textarea id="storyText" rows="2" maxlength="48" required></textarea></label>
+   <div id="storyFields">
+    <label>地点<select id="storySite"></select></label>
+    <label>天色<select id="storySky"></select></label>
+    <label>镜头<select id="storyShot"></select></label>
+    <label>纪念物<select id="storyMotif"></select></label>
+   </div>
+   <div id="storyExtras">
+    <label><input type="checkbox" id="storyLook"><span></span></label>
+    <label><input type="checkbox" id="storyInvite"><span></span></label>
+    <label>第 61 秒的寄语<textarea id="storyNote" maxlength="48" rows="2" required></textarea></label>
+   </div>
+  </section>
+ </div>
+ <div class="story-assist">
+  <button class="plain" id="storySettings">模型设置</button>
+  <button id="storyRead" hidden></button>
+  <button id="storyCancel" hidden>取消读取</button>
+  <output id="storyStatus" role="status"></output>
+ </div>
+ <div class="story-finish">
+  <button id="storyClear" class="plain" hidden>移除分幕</button>
+  <button id="storyAgain" class="plain">换一版</button>
+  <button id="storyUndo" class="plain" hidden>恢复上一版</button>
+  <button id="storyApply" class="primary">放进礼物</button>
+ </div>
+</dialog>
 <dialog id="correspondence" aria-labelledby="pastTitle"><button class="close circle" aria-label="关闭"><svg><use href="#x"/></svg></button><h2 id="pastTitle">往来信件</h2><div id="letters"></div></dialog>
 <dialog id="gesture"  aria-labelledby="gestureTitle"><button type="button" class="close circle" aria-label="关闭"><svg><use href="#x"/></svg></button>
 <h2 id="gestureTitle">手势互动</h2>

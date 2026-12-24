@@ -108,14 +108,14 @@ function patchFormat(){
   return {type:'json_schema',json_schema:{name:'scene_change',schema:{type:'object',properties:fields,additionalProperties:false}}};
 }
 
-async function completion(url, model, key, messages, signal) {
+async function completion(url, model, key, messages, signal, schema) {
   const headers = {'Content-Type':'application/json'};
   if (key) headers.Authorization = 'Bearer ' + key;
   // Some reasoning models can spend the entire interactive timeout before
   // returning a short patch. Restrict this extension to the tested API.
   const quick = url.port==='11434' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname) && /^qwen3[.:-]/i.test(model);
   const options = quick ? {reasoning_effort:'none',temperature:0} : {};
-  if(quick && messages.length>1)options.response_format=patchFormat();
+  if(quick && messages.length>1)options.response_format=schema || patchFormat();
   const body = JSON.stringify({model,messages,stream:false,...options});
   if (key.length >= 8 && (body.includes(key) || url.href.includes(key))) {
     throw new Notice('请求内容可能包含密钥，已停止发送。请检查输入框。');
@@ -224,6 +224,57 @@ export function director({get,apply}) {
   const rounds = [];
   let task = null, last = '', conversation = 0;
 
+  function connection() {
+    const url = endpoint(base.value), name = model.value.trim(), secret = key.value.trim();
+    if (!name || /[\u0000-\u001f\u007f]/.test(name)) throw new Notice('请填写服务商提供的模型名称。');
+    if (/[^\x21-\x7e]/.test(secret)) throw new Notice('密钥中含有空格或非英文字符，请检查。');
+    return {url,name,secret};
+  }
+  function configured() {
+    try { return connection().url.host; } catch { return ''; }
+  }
+  // A separate, one-shot request. Do not read the editor, prompt, history or
+  // inclusion checkbox. Only the explicitly supplied memory goes to the model.
+  async function extract(memory,signal) {
+    const cancelled = () => new DOMException('已取消提取。','AbortError');
+    if (signal?.aborted) throw cancelled();
+    if (typeof memory !== 'string' || !memory.trim()) throw new Notice('请先写下回忆。');
+    const {url,name,secret} = connection();
+    const {cluePrompt,clueFormat,readClues} = await import('./clues.js');
+    if (signal?.aborted) throw cancelled();
+    const controller = new AbortController();
+    const stop = () => controller.abort();
+    let timer;
+    try {
+      signal?.addEventListener('abort',stop,{once:true});
+      window.addEventListener('pagehide',stop,{once:true});
+      const interrupted = new Promise((_,reject) => {
+        controller.signal.addEventListener('abort',()=>reject(cancelled()),{once:true});
+        timer = setTimeout(()=>{
+          reject(new DOMException('提取超时，请稍后再试。','TimeoutError'));
+          stop();
+        },55000);
+      });
+      const messages = [{role:'system',content:cluePrompt},{role:'user',content:memory}];
+      const content = await Promise.race([completion(url,name,secret,messages,controller.signal,clueFormat),interrupted]);
+      if (controller.signal.aborted) throw cancelled();
+      const result = readClues(content,memory);
+      if (!result) throw new Notice('回复没有按原文摘录，请重试。');
+      return result;
+    } catch (error) {
+      if (error instanceof Notice) throw error;
+      if (controller.signal.aborted) {
+        if (error.name === 'TimeoutError') throw error;
+        throw cancelled();
+      }
+      throw new Notice('无法读取模型回复，请检查接口和网络。');
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort',stop);
+      window.removeEventListener('pagehide',stop);
+    }
+  }
+
   function status(text,error = false) {
     $('Status').textContent = text;
     $('Status').classList.toggle('error',error);
@@ -232,11 +283,11 @@ export function director({get,apply}) {
   function refresh() {
     $('Undo').disabled = !!task || !rounds.length;
     $('Stop').hidden = !task;
-    $('Send').hidden = !!task;
+    $('Send').hidden = !!task || dialog.classList.contains('settings-only');
     for (const control of [base,model,key,prompt,include,$('Test'),...$('Ideas').children]) control.disabled = !!task;
     $('Letter').hidden = !(get().info.memory || get().info.note);
     $('Ideas').hidden = !!rounds.length;
-    $('Back').textContent = rounds.length ? '查看小镇' : '返回小镇';
+    $('Back').textContent = dialog.classList.contains('settings-only') ? '返回故事' : rounds.length ? '查看小镇' : '返回小镇';
     prompt.placeholder = rounds.length ? '继续调整，例如「把雪调小一点」' : '去海边看极光，给左边的人戴一顶贝雷帽';
   }
   function paintHistory() {
@@ -278,12 +329,10 @@ export function director({get,apply}) {
   }
   async function run(test) {
     if (task || !dialog.open) return;
-    const request = prompt.value.trim(), name = model.value.trim(), secret = key.value.trim();
-    let url;
+    const request = prompt.value.trim();
+    let url,name,secret;
     try {
-      url = endpoint(base.value);
-      if (!name || /[\u0000-\u001f\u007f]/.test(name)) throw new Notice('请填写服务商提供的模型名称。');
-      if (/[^\x21-\x7e]/.test(secret)) throw new Notice('密钥中含有空格或非英文字符，请检查。');
+      ({url,name,secret} = connection());
     } catch (err) {
       settings.open = true;
       status(err.message,true);
@@ -304,7 +353,7 @@ export function director({get,apply}) {
       if (task !== current || !dialog.open) return;
       if (test) {
         settings.open = false;
-        status('连接成功。写下想法就可以开始设计。');
+        status(dialog.classList.contains('settings-only')?'连接成功。返回故事后，可以发送回忆。':'连接成功。写下想法就可以开始设计。');
         return;
       }
       const proposal = validate(reply,secret);
@@ -376,8 +425,11 @@ export function director({get,apply}) {
     if (include.checked) { include.checked = false; conversation++; }
   });
   window.addEventListener('pagehide',() => { cancel(); key.value = ''; });
-  return {open() {
+  return {configured,extract,open(settingsOnly=false) {
     if (dialog.open) return;
+    dialog.classList.toggle('settings-only',settingsOnly);
+    $('Title').textContent = settingsOnly ? '故事的模型设置' : 'AI 小镇设计师';
+    if (settingsOnly) settings.open = true;
     cancel();
     if (last !== JSON.stringify(state(get()))) {
       rounds.length = 0;

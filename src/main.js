@@ -3,7 +3,7 @@ import {frost} from './frost.js';
 import {galaxy} from './galaxy.js';
 import {magic} from './magic.js';
 import {workshop,extrasFrom} from './workshop.js';
-import {stroll,samplePins} from './stroll.js';
+import {stroll,samplePins,sampleChapters} from './stroll.js';
 import {imagine} from './wish.js';
 import {postcard} from './postcard.js';
 import {readGift,delivery,loadGiftFile} from './delivery.js';
@@ -57,6 +57,9 @@ if(base.looks)for(const k of Object.keys(design))design[k]=base[k]??design[k];
 let custom,visiting=false,inbox=!!received,exploring=false;
 opened=inbox;
 const memories=stroll($('pins'),$('previous'));
+let chapter=-1,chapterStart=0,captionFade=null,spreadUsed=false;
+const chapters=()=>opened?extra.chapters:sampleChapters;
+const hasLetters=()=>!opened||extra.pins.length>0||extra.history.length>0;
 let seconds=0,stayStart=null,heldBy=null,pressAt=0,restingAngle=0;
 const elapsed=sec=>{
  const total=Math.max(1,Math.floor(sec)), min=Math.floor(total/60);
@@ -80,6 +83,43 @@ function resize(){
 function tip(msg,ms=2800){
  text('tip',msg);$('tip').style.opacity=1;clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('tip').style.opacity=0,ms)
 }
+// Chapters are temporary views inside the street, not extra film phases.
+// Never assign a chapter's setting or prop to the recipient's saved design.
+function changeScenery(from,to){
+ if(from.site!==to.site||from.sky!==to.sky)scene.environment({site:to.site,sky:to.sky,snow:custom.snow});
+ if(from.motif!==to.motif)scene.memento(to.motif);
+}
+function changeChapter(next){
+ if(chapter===next)return;
+ const list=chapters(),current=list[next];
+ changeScenery(list[chapter]||custom,current||custom);
+ chapter=next;
+ chapterStart=film&&current?next*lengths[index]/list.length:age;
+ s.shot=current?.shot||null;s.shotTime=0;
+ orbit=s.orbit=0;pointer=null;path=[];gripTime=0;plantedAt=-10;
+ captionFade?.cancel();captionFade=null;
+ if(!current)return;
+ const format=n=>String(n).padStart(2,'0');
+ text('chapterIndex',format(next+1)+' / '+format(list.length));
+ text('chapterText',current.text);
+ show('chapterCaption',true);
+ if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  captionFade=$('chapterCaption').animate([{opacity:0},{opacity:1}],{duration:360,easing:'ease-out'});
+ }
+}
+function finishChapters(){
+ if(chapter<0||film||visiting)return;
+ if(!hasLetters()){setPhase('clock');return}
+ changeChapter(-1);
+ memories.display(opened?extra.pins:samplePins,extra.history);
+ sync();
+}
+function streetCue(){
+ if(exploring)return '回到纪念卡';
+ if(chapter<0)return cues.street[Number(cam)];
+ const label=chapter+1<chapters().length?'下一幕':hasLetters()?'逛逛小镇':'去赴约';
+ return cam?'张开双手，'+label:label;
+}
 function sync(){
  if(failed)return;
  const home=phase==='home',end=phase==='final',outer=home||end;
@@ -89,12 +129,16 @@ function sync(){
  show('customize',!inbox&&home);show('personal',!inbox);
  show('editCopy',inbox);
  text('midnight','00:00:00');show('midnight',!film&&phase==='fire');
- show('again',end);show('share',!inbox||end);
+ show('again',end);show('share',end||!inbox&&(opened||JSON.stringify(design)!==JSON.stringify(blankDesign())));
  $('wind').className=inbox?'primary':'plain';
- $('wind').lastElementChild.textContent=inbox?'拆开礼物':opened?'预览故事':'先去看看';
- $('writeBack').textContent=inbox?'写一封回信':opened?'修改这封信':'为一个人创造圣诞';
- show('pins',phase==='street'&&!film);
- show('previous',phase==='street'&&!film&&extra.history.length>0);
+ $('wind').lastElementChild.textContent=inbox?'拆开礼物':opened?'预览故事':'拆开示例礼物';
+ $('writeBack').textContent=inbox?'写一封回信':opened?'修改这封信':'制作圣诞礼物';
+ const strolling=phase==='street'&&!film&&chapter<0;
+ show('pins',strolling);
+ show('previous',strolling&&extra.history.length>0);
+ show('chapterCaption',chapter>=0&&!visiting);
+ show('chapterNav',chapter>=0&&!film&&!visiting);
+ $('chapterBack').disabled=chapter<=0;
  show('still',!film&&['meet','stay'].includes(phase));
  show('elapsed',phase==='stay');show('stillNote',phase==='stay');
  show('holdActions',phase==='stay');show('meetPrompt',phase==='meet');
@@ -112,14 +156,14 @@ function sync(){
   if(home){
    document.querySelector('h1').innerHTML=titleHTML;$('intro').innerHTML=original;
    if(inbox){
-    $('intro').textContent=(info.to?'致 '+info.to+'\n':'')+(info.from||'有人')+' 把第 61 秒留给了你。';
+    $('intro').textContent=(info.to?'致 '+info.to+'\n':'')+(info.from||'有人')+' 寄来了一份圣诞礼物。';
    }else if(opened){
     $('intro').textContent=(info.to?'写给 '+info.to:'你的圣诞世界')+'\n这一秒，已经为你留好。';
    }
    body.classList.toggle('addressed',opened);
-   document.querySelector('.hero .kicker').innerHTML='<i></i>THE 61<sup>ST</sup> SECOND<i></i>';
+   document.querySelector('.hero .kicker').innerHTML=opened?'<i></i>THE 61<sup>ST</sup> SECOND<i></i>':'<i></i>一份可以走进去的圣诞礼物<i></i>';
    $('intro').classList.remove('long');
-   $('personal').querySelector('span').textContent=opened?'继续创作':'为一个人创造圣诞';
+   $('personal').querySelector('span').textContent=opened?'继续创作':'制作圣诞礼物';
    $('date').innerHTML='DECEMBER <strong>24</strong><i></i>23:59';
   }else{
    document.querySelector('h1').textContent='圣诞快乐';
@@ -134,7 +178,7 @@ function sync(){
   show('advance',!!cue);
   show('choices',phase==='meet');
   show('track',!!cue&&phase!=='street');
-  if(cue)text('guide',phase==='frost'&&extra.ink.length?'补上右边的半颗心':phase==='street'&&exploring?'回到纪念卡':cue[Number(cam)]);
+  if(cue)text('guide',phase==='frost'&&extra.ink.length?'补上右边的半颗心':phase==='street'?streetCue():cue[Number(cam)]);
   $('controls').classList.remove('busy','started');
  }
 }
@@ -143,6 +187,8 @@ function closingLine(){
  return {palm:'再走一圈吧。手别松。',hug:'等一下，再抱一会儿。',heart:'下次下雪，我们还在这里见。',wait:'就知道你会来。'}[s.mode];
 }
 function setPhase(next,overflow=0){
+ changeChapter(-1);
+ spreadUsed=next==='street'&&chapters().length>0&&steady==='spread';
  phase=next;index=next==='stay'?9:phases.indexOf(next);age=overflow;progress=0;pointer=null;path=[];assist=false;steady='';sustain=0;wrist=null;handGap=0;
  lastGesture=-1;previousProgress=0;seen.clear();$('tip').style.opacity=0;fx.clear();plantedAt=-10;gripTime=0;
  if(next==='home'||next==='final'){
@@ -152,7 +198,11 @@ function setPhase(next,overflow=0){
   if(cam)stopHands();if(!end){s.mode='heart';scene.engrave('')}
   $('world').style.filter='';$('room').style.filter='';
  }
- if(next==='street'&&!film)memories.display(opened?extra.pins:samplePins,extra.history);
+ if(next==='street'){
+  if(!exploring&&chapters().length){
+   if(!film)changeChapter(0);
+  }else if(!film)memories.display(opened?extra.pins:samplePins,extra.history);
+ }
  if(next==='frost')fog.setInk(extra.ink);
  if(next==='home'||next==='gift'){
   seconds=0;stayStart=null;exploring=false;restingAngle=0;
@@ -180,6 +230,11 @@ function setPhase(next,overflow=0){
 }
 function advance(overflow=0){
  if(!film){
+  if(chapter>=0){
+   if(chapter+1===chapters().length)finishChapters();
+   else{changeChapter(chapter+1);sync()}
+   return;
+  }
   if(phase==='street'&&exploring){exploring=false;setPhase('final');return}
   if(phase==='clock'&&opened&&!extra.ink.length&&extra.invite!=='heart'){
    setPhase(extra.invite==='wish'?'stars':'meet');return;
@@ -227,6 +282,10 @@ $('thaw').onclick=finishSecond;
 $('linger').onclick=()=>{exploring=true;setPhase('street')};
 $('wind').onclick=()=>setPhase('gift');
 $('advance').onclick=shortcut;
+$('chapterBack').onclick=()=>{
+ if(chapter>0&&!film&&!visiting){changeChapter(chapter-1);sync()}
+};
+$('chapterSkip').onclick=finishChapters;
 for(const b of $('choices').children)b.onclick=()=>choose(b.dataset.kind);
 for(const id of ['reset','again','exit'])$(id).onclick=()=>setPhase('home');
 $('auto').onclick=()=>{
@@ -250,7 +309,7 @@ function makeCard({info,custom}){
  }finally{if(phase==='home')scene.engrave('')}
 }
 const creator=workshop(scene,{
- current:()=>({design,base,info,custom,extra,inbox,line:closingLine()}),
+ current:()=>({design,base,info,custom,extra,inbox,authored:opened,line:closingLine()}),
  commit:data=>{
   design=data.design;
   if(data.info){
@@ -262,7 +321,7 @@ const creator=workshop(scene,{
  restore:()=>{if(!failed){applyDesign();resize();step(0)}},
  preview:()=>setPhase('gift')
 });
-delivery({draftGift:creator.draftGift,present:()=>({info,custom:{...custom,line:closingLine()}}),makeCard,tip});
+delivery({draftGift:creator.draftGift,present:()=>({info,custom:{...custom,...(!opened&&phase==='final'?{pins:samplePins,chapters:sampleChapters}:{}),line:closingLine()}}),makeCard,tip});
 $('importGift').onclick=()=>$('importFile').click();
 $('importFile').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';
@@ -279,7 +338,8 @@ const menu=$('journeys');
 const travel=scene.journeys(message=>{
  visiting=false;
  if(failed)return;
- if(phase==='home')scene.engrave('');
+ if(phase==='home'||phase==='street'&&!exploring)scene.engrave('');
+ if(chapter>=0){changeScenery(custom,chapters()[chapter]);sync()}
  resize();step(0);last=performance.now();
  if(message){text('journeyError',message);menu.showModal()}
  else $('explore').focus({preventScroll:true});
@@ -299,6 +359,7 @@ for(const mode of ['ar','vr','camera','tour'])$(mode+'Mode').onclick=()=>{
  if(visiting||failed)return;
  if(cam)stopHands();
  menu.close();visiting=true;pointer=null;$('tip').style.opacity=0;
+ if(chapter>=0){changeScenery(chapters()[chapter],custom);sync()}
  scene.engrave(inscription());travel.start(mode,phase==='final'||exploring?s.mode:'hug');
 };
 window.addEventListener('webglcontextlost',()=>travel.stop(),true);
@@ -389,6 +450,7 @@ stage.addEventListener('pointerleave',()=>{if(!pointer)target={x:0,y:0}});
 stage.addEventListener('wheel',e=>{if(phase==='enter'&&!film)progress+=Math.abs(e.deltaY)/500},{passive:true});
 function stopHands(){
  if(heldBy==='hand')letGo('hand',true);
+ spreadUsed=false;
  cam=false;cameraVersion++;window.HandLens?.stop();gesturePoints=[];wrist=null;oldTip=null;sustain=0;steady='';lastSeen=-10;
  fog.stroke(0,0,false);
  handButton.setAttribute('aria-pressed','false');handButton.querySelector('span').textContent='手势互动';sync()
@@ -409,7 +471,7 @@ function onHands(f){
  if(!cam||dialogOpen()||film||pointer||assist)return;
  const dt=Math.min(.126,time-lastSeen);lastSeen=time;
  gesturePoints=f.hands;
- if(!f.present){fog.stroke(0,0,false);oldTip=null;wrist=null;sustain=0;steady='';lastSeen=-10;path=[];return}
+ if(!f.present){fog.stroke(0,0,false);oldTip=null;wrist=null;sustain=0;steady='';lastSeen=-10;path=[];spreadUsed=false;return}
  const {x,y,open,pinch,hands,angle,heart}=f,prev=oldTip||{x,y};
  fx.trail(x,y,true,pinch);target.x=x*2-1;target.y=y*2-1;
  const distance=hands.length>1?Math.hypot(hands[1].x-x,hands[1].y-y):1;
@@ -422,11 +484,12 @@ function onHands(f){
  }else if(phase==='enter'&&(open||pose==='spread'))progress+=dt*1.45;
  else if(phase==='street'){
   orbit=(x-.5)*1.35;
-  if(memories.hover(x*width,y*height,pinch,dt))return;
+  if(pose!=='spread')spreadUsed=false;
+  if(chapter<0&&memories.hover(x*width,y*height,pinch,dt))return;
   if(pinch){path.push([x,y]);if(path.length>600)path.shift()}
   else if(path.length)drawing();
   if(Math.abs(x-prev.x)>.038){fx.wind();trailPulse=.76}
-  if(pose==='spread'&&sustain>.85)advance();
+  if(pose==='spread'&&sustain>.85&&!spreadUsed){spreadUsed=true;advance()}
  }else if(phase==='frost')trace(x,y,!open,prev);
  else if(phase==='stars'){
    if(hands.length>1){handGap=Math.max(handGap,distance);if(handGap>.24||heart)progress=Math.max(progress,clamp(1-(distance-.098)/Math.max(.2,handGap-.098)))}
@@ -452,6 +515,10 @@ function step(dt){
   while(index>=0&&age>=lengths[index])advance(age-lengths[index]);
   const sec=Math.min(90,Math.floor(filmTime));text('reelTime',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' / 1:30');
   if(film){
+   if(phase==='street'&&chapters().length){
+    const next=Math.min(chapters().length-1,Math.floor(age*chapters().length/lengths[index]));
+    if(next!==chapter){changeChapter(next);sync()}
+   }
    progress=ease((age/lengths[index]-.12)/.75);
    body.classList.toggle('quiet',filmTime>showUntil&&!document.querySelector('#reel :focus-visible, header :focus-visible'));
   }
@@ -466,7 +533,7 @@ function step(dt){
     advance()
   }
  }
- if(gesturePoints.length&&time-lastSeen>.6){gesturePoints=[];oldTip=null;wrist=null;sustain=0;steady='';fog.stroke(0,0,false)}
+ if(gesturePoints.length&&time-lastSeen>.6){gesturePoints=[];oldTip=null;wrist=null;sustain=0;steady='';spreadUsed=false;fog.stroke(0,0,false)}
  if(failed)return;
  const active=index>=0;
  if(phase==='stay'){
@@ -487,9 +554,10 @@ function step(dt){
   const inset=index<2?0:index===2?input:phase==='return'?1-ease((p-.08)/.8):1;
   s.focus=film?focus:Math.min(focus,s.focus+dt*2.2);
   s.wind=film?wind:Math.min(wind,s.wind+dt*1.9);
-  s.inset=film?inset:Math.min(inset,s.inset+dt*1.48);
+  s.inset=film||chapter>=0?inset:Math.min(inset,s.inset+dt*1.48);
+  if(chapter>=0)s.shotTime=Math.max(0,age-chapterStart);
   let angle=0;
-  if(phase==='street')angle=film?.63*sin(p*tau):orbit;
+  if(phase==='street')angle=film&&chapter<0?.63*sin(p*tau):orbit;
   else if(phase==='clock')angle=-sin(Math.PI*p)*.54;
   else if(phase==='stay')angle=restingAngle;
   else if(phase==='fire')angle=sin(Math.PI*p)*.29;
@@ -556,7 +624,7 @@ function step(dt){
  $('shade').style.opacity=!active?0:phase==='clock'?.72:!film&&hasControls?.84:.16;
  $('world').style.filter=fogIsOn?'blur('+Math.round(veil*6)+'px) brightness(.76)':phase==='clock'&&age>=2.65?'saturate(.56) brightness(.72)':'';
  if(!gal||cosmos<.999)scene.render(s);
- if(phase==='street'&&!film)memories.render(scene.pins());
+ if(phase==='street'&&!film&&chapter<0)memories.render(scene.pins());
  const hold=phase==='street'&&!film&&(pointer||gesturePoints.find(v=>v.pinch||v.open));
  gripTime=hold?gripTime+dt:0;
  const burstTime=phase==='clock'?Math.min(.9,age-1.75):phase==='fire'?.9+age:

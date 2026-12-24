@@ -4,6 +4,7 @@ import {instrument} from './globe.js';
 import {village} from './town.js';
 import {paintRoom} from './atelier.js';
 import {immersive} from './immersive.js';
+import {streetShot} from './shots.js';
 import {ease,clamp,rng,cos,sin,mix,tau} from './craft.js';
 function makeSnow(scene){
  const N=2480,rand=rng(924),pos=[],jitter=[];
@@ -27,7 +28,7 @@ function makeSnow(scene){
  fragmentShader:`varying float alpha;void main(){float r=length(gl_PointCoord-vec2(.5));gl_FragColor=vec4(.94,.98,1.,alpha*(1.-smoothstep(.13,.5,r)));}`});
  const o=new T.Points(geo,m);o.frustumCulled=false;o.renderOrder=6;scene.add(o);
  geo.setDrawRange(0,1190);
- return {uniforms,quantity(n){geo.setDrawRange(0,n)}}
+ return {uniforms,quantity(n){geo.setDrawRange(0,n)},get count(){return geo.drawRange.count}}
 }
 export function winter(world,room){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.15,80);
@@ -96,6 +97,7 @@ export function winter(world,room){
    const dialX=(1+dial.copy(town.dialCenter).project(cam).x)*w*.5;
    cam.setViewOffset(w,h,w*.5-x+clockView*(dialX-w*(.31+.055*portrait)),h*.5-y,w,h);
   }
+  const shot=s.shot&&inset>.99&&contact<.01?streetShot(cam,town,s,w,h):null;
   ray.setFromCamera(screen.set(look.x,-look.y),cam);
   ray.ray.intersectPlane(plane,cursor);
   // Paused story frames can still change camera orientation. Keep the world
@@ -104,9 +106,9 @@ export function winter(world,room){
    trainAngle=turn;weatherTime=snowTime;gustOrigin.copy(cursor);gustStrength=pulse;
   }
   snow.time.value=snowTime;snow.finger.value.copy(gustOrigin);snow.wind.value=gustStrength;
-  snow.level.value=s.snowLevel??1;snow.pixels.value=worldDpr*scale*h/(2*Math.tan(fov*Math.PI/360));
+  snow.level.value=s.snowLevel??1;snow.pixels.value=worldDpr*scale*h/(2*Math.tan(cam.fov*Math.PI/360));
   const posed=inset===0&&focus===0&&arrive===1&&hug===1;
-  town.update({snowTime,turn:posed?0:trainAngle,wind,arrive,hug,mode,inset,clock,pointer:gustOrigin,dim:s.dim||0,roses:s.roses});
+  town.update({snowTime,turn:posed?0:trainAngle,wind,arrive,hug,mode,inset,clock,pointer:gustOrigin,dim:s.dim||0,roses:s.roses,...shot});
   silk.userData.loosen(s.bow??1);
   globe.drive(wind*tau*2+(s.keyClick||0)*.32);
   globe.fade(1-ease((inset-.3)/.55));room.style.opacity=1-ease((inset-.15)/.65);
@@ -186,6 +188,44 @@ export function winter(world,room){
   return photo;
  }
  let backdrop;
+ const chapterLens=new T.PerspectiveCamera(34,1,.15,80);
+ function storyFrame(canvas,chapter={},custom={}){
+  const W=canvas.width,H=canvas.height,c=canvas.getContext('2d');
+  if(!W||!H||!c)return;
+  const before=renderer.getSize(new T.Vector2()),D=renderer.getPixelRatio();
+  const restore=town.saveView(),glass=globe.root.visible,bowVisible=silk.visible;
+  const {time,wind,level,pixels}=snow;
+  const flurry=[time.value,wind.value,level.value,pixels.value],count=flakes.count;
+  const shot={shot:chapter.shot||'wide',shotTime:2,orbit:0};
+  // Use the same lights, color space and multisampling as the live shot. The
+  // chapter camera never touches the lens used for memory-pin projection.
+  try{
+   environment({site:chapter.site||custom.site||'town',sky:chapter.sky||custom.sky||'winter',snow:custom.snow||'normal'});
+   town.configure(custom.looks,custom.place);
+   town.memento(chapter.motif&&chapter.motif!=='auto'?chapter.motif:custom.motif);
+   const setup=streetShot(chapterLens,town,shot,W,H)||
+     streetShot(chapterLens,town,{...shot,shot:'wide'},W,H);
+   town.update({snowTime:2,turn:1.08,wind:1,arrive:0,hug:0,mode:'heart',inset:1,clock:0,dim:0,...setup});
+   const d=Math.min(1.5,Math.sqrt(2400000/(W*H)));
+   time.value=2;wind.value=0;level.value=1;
+   pixels.value=H*d/(2*Math.tan(chapterLens.fov*Math.PI/360));
+   globe.root.visible=false;silk.visible=false;
+   renderer.setDrawingBufferSize(W,H,d);
+   renderer.render(scene,chapterLens);
+   c.save();
+   try{
+    c.resetTransform();c.globalAlpha=1;c.globalCompositeOperation='copy';
+    c.drawImage(world,0,0,W,H);
+   }finally{c.restore()}
+  }finally{
+   renderer.setDrawingBufferSize(before.x,before.y,D);
+   globe.root.visible=glass;silk.visible=bowVisible;
+   [time.value,wind.value,level.value,pixels.value]=flurry;flakes.quantity(count);
+   restore();
+   if(backdrop||lastDraw)renderer.render(scene,backdrop?closeup:cam);
+  }
+  return canvas;
+ }
  function portrait(host,wide,angle){
   if(!host){
    if(backdrop){backdrop.replaceWith(world);backdrop=null}
@@ -222,5 +262,5 @@ export function winter(world,room){
   renderer.render(scene,closeup);
  }
  const journeys=onExit=>immersive({scene,renderer,town,globe,snow,silk,world,onExit});
- return {resize,resolution,render,square,moment,pins,environment,portrait,journeys,configure:town.configure,memento:town.memento,engrave:globe.rename,get lens(){return {cx,cy,r}},get stats(){return renderer.info.render}}
+ return {resize,resolution,render,square,moment,storyFrame,pins,environment,portrait,journeys,configure:town.configure,memento:town.memento,engrave:globe.rename,get lens(){return {cx,cy,r}},get stats(){return renderer.info.render}}
 }

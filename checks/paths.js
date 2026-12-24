@@ -150,6 +150,13 @@ async function exercise(mode) {
       await check('enter');
       await motions(Array(7).fill([.66,.5,0,'open']));
       await check('street');
+      for(const expected of ['01 / 03','02 / 03','03 / 03']){
+        assert.equal(await page.textContent('#chapterIndex'),expected);
+        await motions(Array(12).fill([.23,.44,0,'open',.77]));
+        await check('street');
+        await motions([[.48,.44,0,'open']]);
+      }
+      assert.equal(await page.isVisible('#chapterCaption'),false);
       await motions(Array(9).fill([.23,.44,0,'open',.77]));
       await check('clock');
       await button('#hands');
@@ -172,6 +179,10 @@ async function exercise(mode) {
       await check('enter');
       await drag(line([.5,.64],[.5,.26],10)); await check('street');
       await drag(line([.33,.46],[.67,.45],10)); await check('street');
+      assert.equal(await page.isVisible('#chapterCaption'),true);
+      await button('#chapterSkip');await step();
+      assert.equal(await page.isVisible('#chapterCaption'),false);
+      assert.equal(await page.locator('[data-pin]').count(),3);
       if(!touch){
         await drag(Array.from({length:33},(_,i)=>{
           const a=i*Math.PI/16;

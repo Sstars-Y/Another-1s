@@ -2,7 +2,7 @@ import * as T from 'three';
 import {cottage} from './village.js';
 import {memento} from './memento.js';
 import {panorama,firmament} from './horizon.js';
-import {campus,headland} from './landmarks.js';
+import {campus,headland,platform,windowRobin} from './landmarks.js';
 import {river} from './river.js';
 import {train} from './train.js';
 import {lantern} from './lantern.js';
@@ -230,6 +230,7 @@ export function village(scene){
  const lampGlass=streetLamp.children.find(m=>m.userData.paint==='glow').material;
  const streetSeat=parkBench(root);
  streetSeat.position.set(.032,0,1.003);streetSeat.rotation.y=-.117;
+ let bridgeBay;
  const road=group(root);
  for(let i=0;i<90;i++){
   const a=tau*i/90;box(road,wood,2.333*sin(a),.011,2.333*cos(a),.056,.021,.235).rotation.y=a
@@ -333,20 +334,35 @@ export function village(scene){
  for(let i=0;i<64;i+=4)shine(vow,...ribbon[i],.038,0xff7845,.78);
  shine(vow,0,0,0,.247,0xff6b4d,.55);
  let arrived=0,held=0,gesture='heart';
- function posePair(arrive,hug,mode){
+ function posePair(arrive,hug,mode,shot){
   arrived=arrive;held=hug;gesture=mode;
   const k=ease(arrive),wrap=mode==='hug'?hug:0,together=mix(.167,.129,wrap);
   vow.visible=mode==='heart'&&hug>.15;
   if(vow.visible)vow.scale.setScalar(ease((hug-.15)/.72));
   const bridge=place==='bridge';
-  const seatScale=(bridge?.736:.943)*(1-ease(arrive/.315));
+  const closeSeat=shot==='bench';
+  const seatScale=closeSeat?.943:(bridge?.736:.943)*(1-ease(arrive/.315));
   streetSeat.visible=place!=='lamp'&&seatScale>.001;
-  if(streetSeat.visible){
-   streetSeat.scale.setScalar(seatScale);
+  streetSeat.scale.setScalar(seatScale);
+  if(bridge&&closeSeat){
+   // Extend the deck behind the rail to support all four feet on this shot.
+   if(!bridgeBay){
+    bridgeBay=group(root,0,meetings.bridge.y,meetings.bridge.z);
+    box(bridgeBay,wood,0,-.025,-.25,.793,.048,.417);
+    box(bridgeBay,ice,0,.002,-.25,.802,.012,.427);
+    for(const x of [-.303,.303])box(bridgeBay,wood,x,-.083,-.337,.054,.163,.055).rotation.x=-.46;
+    bake(bridgeBay);
+   }
+   streetSeat.position.set(0,.213,1.504);
+  }else{
    streetSeat.position.set(bridge?.55:.032,0,bridge?1.11:1.003);
   }
+  if(bridgeBay)bridgeBay.visible=bridge&&closeSeat;
   if(place==='tree')keepsake.position.y=.127*seatScale;
+  else if(bridge)keepsake.position.y=closeSeat?.13:.118;
   for(const {actor,shadowObj,side} of crew){
+   // The station sign sits directly in front of the left figure on the rail close-up.
+   actor.visible=shadowObj.visible=shot!=='rail';
    const x=side*mix(.805,together,k),z=(place==='tree'?-.07:place==='lamp'?.06:0)*(1-k);
    const y=bridge?deck(x):0;
    actor.position.set(x,y+.007+sin(arrive*31)**2*.021*(1-k),z);
@@ -356,7 +372,11 @@ export function village(scene){
   }
   railLight.intensity=(place==='lamp'?.16:.28)+.34*k;
  }
- function update({snowTime:t,wind,arrive,inset,turn,hug,mode,clock,pointer,dim,roses=-1}){
+ let station,lastFrame;
+ const robins=new Map();
+ function update(frame){
+  lastFrame=frame;
+  const {snowTime:t,wind,arrive,inset,turn,hug,mode,clock,pointer,dim,roses=-1,shot}=frame;
   blossoms(roses);
   atmosphere(sky,t,inset);
   const thaw=ease((inset-.45)/.38);
@@ -380,14 +400,18 @@ export function village(scene){
   for(const a of posts)if(pointer?.distanceTo(a.position)<.6)a.scale.setScalar(1.09);else a.scale.setScalar(.64);
   // On the intimacy shot the engine passes behind the village, never in front of the couple.
   const a=-.58+turn;
-  engine.visible=!(inset>.83&&arrive>.005&&cos(a)>.48);
+  if(shot==='rail'&&!station)station=platform(root);
+  if(station)station.visible=shot==='rail';
+  if(shot==='window'&&!robins.has(site))robins.set(site,windowRobin(root,site));
+  for(const [id,robin] of robins)robin.visible=shot==='window'&&id===site;
+  engine.visible=shot==='rail'||!(inset>.83&&(arrive>.005||shot&&shot!=='wide')&&cos(a)>.48);
   engine.position.set(2.33*sin(a),.043,2.33*cos(a));engine.rotation.y=a;
   for(let i=0;i<steam.length;i++){
    steam[i].visible=engine.visible;let f=(i/steam.length+t*.66)%1;
    steam[i].position.copy(engine.position);steam[i].position.x+=cos(a)*(.221-.35*f);steam[i].position.z+=-sin(a)*(.221-.35*f);
    steam[i].position.y=.47+.6*f;steam[i].scale.setScalar(.15+.56*f);steam[i].material.opacity=.21*(1-f);
   }
-  posePair(arrive,hug,mode);
+  posePair(arrive,hug,mode,shot);
   tower.userData.setTime(clock);
   sun.intensity=.8+.66*wind;
  }
@@ -395,7 +419,9 @@ export function village(scene){
  const keepsake=group(stage,0,0,-.43);
  keepsake.visible=false;
  shadow(keepsake,0,0,.37,.17).position.y=.003;
+ let motif;
  function changeMotif(kind){
+  motif=kind;
   keepsake.visible=!!kind;
   for(const obj of ornaments.values())obj.visible=false;
   if(!kind)return;
@@ -438,9 +464,20 @@ export function village(scene){
    for(const part of actor.children){part.geometry.dispose();materials.add(part.material)}
    for(const material of materials)material.dispose();
    actor.clear();actor.add(...next.children);
-   member.lookKey=key;
+   member.lookKey=key;member.look=look&&{...look};
   }
   posePair(arrived,held,gesture);
  }
- return {root,update,posts,crew,dialCenter,memento:changeMotif,configure,environment,landmarks,get meeting(){return {...meetings[place]}}};
+ // Capture the actual displayed pose, including a fitting-room or postcard pose
+ // which need not be the one described by the playback controller.
+ function saveView(){
+  const layout={site,sky},spot=place,prop=motif,frame=lastFrame;
+  const looks=crew.map(o=>o.look);
+  return ()=>{
+   environment(layout);configure(looks,spot);changeMotif(prop);
+   update(frame||{snowTime:2,turn:0,wind:0,arrive:0,hug:0,mode:'heart',inset:0,clock:0,dim:0});
+  };
+ }
+ return {root,update,posts,crew,dialCenter,memento:changeMotif,configure,environment,landmarks,saveView,
+  get meeting(){return {...meetings[place]}},get site(){return site},get place(){return place}};
 }

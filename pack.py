@@ -26,7 +26,12 @@ source.extend('hands-source/' + p for p in [
 # Only the generated fictional sample may supply the online demonstration.
 if '--pages' in sys.argv:
     site = out / 'site'
-    site.mkdir(exist_ok=False)
+    site.mkdir(exist_ok=True)
+    allowed = {name for name in release if name.endswith(('.css', '.js', '.txt')) or name == 'index.html'}
+    allowed.add('letter.html')
+    for item in site.rglob('*'):
+        if item.is_symlink() or (item.is_file() and item.relative_to(site).as_posix() not in allowed):
+            raise ValueError(f'Unexpected file in Pages staging directory: {item.name}')
     for name in release:
         if not name.endswith(('.css', '.js', '.txt')) and name != 'index.html':
             continue

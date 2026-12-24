@@ -1,3 +1,4 @@
+import {localClues} from './clues.js';
 // Every memory has a complete, deterministic offline path. The three voices
 // in each set are everyday affection, a small piece of magic, and a keepsake.
 const scenes = [
@@ -118,14 +119,18 @@ const personal = ({to,from}, line) => [to,from].some(value => {
 
 function compose(input) {
   const raw = String(input.memory ?? '').trim() || String(input.note ?? '').trim();
-  const text = raw.normalize('NFKC').slice(0,1200);
-  const matches = scenes.filter(([tag,,re]) => tag !== 'star' && re.test(text));
+  const inputText = raw.normalize('NFKC').slice(0,1200);
+  const cues = localClues(inputText);
+  const text = [cues.past,cues.like,cues.wish].filter(Boolean).join('，')
+    .replace(/小雨(?=和我|跟我|陪|说|想|给|在|喜欢|希望|一起)/g,'');
+  const matches = scenes.filter(([tag,,re]) => tag !== 'star' && re.test(text) && !re.test(cues.avoid+' '+cues.dislike));
   const [tag, motif,, voices] = matches[0] || scenes.at(-1);
   const tags = matches.length ? matches.map(row=>row[0]) : [tag];
   const pair = combinations.find(([keys])=>keys.split(' ').includes(tag) && keys.split(' ').every(k=>tags.includes(k)));
   const scarfPhrase = text.match(/(?:粉红|粉紅|红|紅|赤|粉|蓝|藍|绿|綠|青|紫|橘|橙|黄|金|白|米|黑|灰|棕|褐)(?:色|色的|的)?(?:毛线|羊毛|针织)?(?:围巾|圍巾|手套|毛衣)/)?.[0];
   const colorText = (scarfPhrase || text).replace(/粉[红紅]/g,'粉').replace(/白天|明白|表白|黑夜|黄金|青色的天/g,'');
-  const scarf = shades.find(([re])=>re.test(colorText))?.[1] || palette[motif];
+  const negative = (cues.dislike+' '+cues.avoid).replace(/表白|明白/g,'');
+  const scarf = shades.find(([re])=>re.test(colorText)&&!re.test(negative))?.[1] || palette[motif];
   const hasNote = typeof input.note === 'string' && input.note.length > 0;
   let seed = 0;
   for (const ch of text) seed = (seed*31+ch.codePointAt(0))>>>0;

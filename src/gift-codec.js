@@ -1,4 +1,8 @@
-const motifs = new Set(['book', 'umbrella', 'train', 'sea', 'coffee', 'flower', 'star']);
+// The v4 IDs are part of the format. Keep these tables in their original order.
+const sites = ['town','library','coast'];
+const skies = ['winter','aurora','dawn'];
+const shots = ['wide','rail','pair','lamp','tree','bench','window'];
+const motifs = ['book','umbrella','train','sea','coffee','flower','star'];
 const places = new Set(['tree', 'bridge', 'lamp']);
 const styles = new Set(['short', 'bob', 'long', 'bun']);
 const hats = new Set(['knit', 'beret', 'none']);
@@ -32,7 +36,7 @@ function validPhoto(photo){
 function decodeWorld(data) {
   if (!Array.isArray(data) || data.length !== 7) return null;
   const [site,sky,snow,pictures,stroke,thread,invite] = data;
-  if (!oneOf(['town','library','coast'],site) || !oneOf(['winter','aurora','dawn'],sky) ||
+  if (!oneOf(sites,site) || !oneOf(skies,sky) ||
       !oneOf(['light','normal','heavy'],snow) || !oneOf(['heart','hug','wish','question'],invite) ||
       !Array.isArray(pictures) || pictures.length>4 || !Array.isArray(thread) || thread.length>6 ||
       !text(stroke,214)) return null;
@@ -57,15 +61,45 @@ function decodeWorld(data) {
   return {site,sky,snow,pins,ink,history,invite};
 }
 
+// Encode four choices as one small integer (3 × 3 × 7 × 7 combinations).
+// Validate each index before combining them so a missing choice cannot
+// alias a different, valid scene. Only the caption accompanies this ID.
+function packChapter(chapter) {
+  if (!chapter || typeof chapter!=='object' || Array.isArray(chapter)) throw new TypeError('Invalid chapter');
+  const a=sites.indexOf(chapter.site), b=skies.indexOf(chapter.sky);
+  const c=shots.indexOf(chapter.shot), d=motifs.indexOf(chapter.motif);
+  if (Math.min(a,b,c,d)<0) throw new TypeError('Invalid chapter choices');
+  return [((a*skies.length+b)*shots.length+c)*motifs.length+d,chapter.text];
+}
+
+function decodeChapters(rows) {
+  if (!Array.isArray(rows) || rows.length<1 || rows.length>3) return null;
+  const chapters=[];
+  for(const row of rows) {
+    if (!Array.isArray(row) || row.length!==2) return null;
+    let [id,caption]=row;
+    if (!Number.isInteger(id) || id<0 || id>=sites.length*skies.length*shots.length*motifs.length ||
+        !text(caption,48) || !/[^\s\p{Default_Ignorable_Code_Point}]/u.test(caption) ||
+        /[\p{Cc}\p{Bidi_Control}\u2028\u2029]/u.test(caption)) return null;
+    const motif=motifs[id%motifs.length];
+    id=Math.floor(id/motifs.length);
+    const shot=shots[id%shots.length];
+    id=Math.floor(id/shots.length);
+    chapters.push({site:sites[Math.floor(id/skies.length)],sky:skies[id%skies.length],shot,motif,text:caption});
+  }
+  return chapters;
+}
+
 function unpack(data) {
   if (!Array.isArray(data)) return null;
   const legacy = data.length === 5;
-  const modern = data[0]===3 && data.length===9;
+  const story = data[0]===4 && data.length===10;
+  const modern = story || (data[0]===3 && data.length===9);
   if (!legacy && !modern && (data.length !== 8 || data[0] !== 2)) return null;
 
   const [to, from, line, motif, scarf, place, looks] = legacy ? data : data.slice(1);
   if (!text(to, 12) || !text(from, 12) || !text(line, 48) || !line.trim() ||
-      !motifs.has(motif) || !color(scarf)) return null;
+      !oneOf(motifs,motif) || !color(scarf)) return null;
 
   const custom = { line, motif, scarf };
   if (!legacy) {
@@ -79,6 +113,11 @@ function unpack(data) {
     if (!world) return null;
     Object.assign(custom, world);
   }
+  if (story) {
+    const chapters=decodeChapters(data[9]);
+    if (!chapters) return null;
+    custom.chapters=chapters;
+  }
   return { info: { to, from, memory: '', note: line }, custom };
 }
 
@@ -87,17 +126,22 @@ function base64url(binary) {
 }
 
 export function encodeGift(info, custom) {
-  const { line, motif, scarf, place, looks } = custom;
+  const { line, motif, scarf, place, looks, chapters=[] } = custom;
   if (!Array.isArray(looks) || looks.length !== 2) throw new TypeError('Invalid gift looks');
+  if (!Array.isArray(chapters) || chapters.length>3) throw new TypeError('Invalid gift chapters');
   const data = [2, info.to, info.from, line, motif, scarf, place,
     looks.map(({ coat, scarf, hair, style, hat }) => ({ coat, scarf, hair, style, hat }))];
-  if (custom.site || custom.ink || custom.pins || custom.history || custom.invite || custom.sky || custom.snow) {
+  if (chapters.length || custom.site || custom.ink || custom.pins || custom.history || custom.invite || custom.sky || custom.snow) {
     const {site='town',sky='winter',snow='normal',pins=[],ink=[],history=[],invite='heart'}=custom;
     if (ink.length>80 || !ink.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)&&v>=0&&v<=255)))
       throw new TypeError('Invalid ink');
     data[0]=3;
     data.push([site,sky,snow,pins.map(p=>[p.spot,p.text,p.photo]),
       base64url(String.fromCharCode(...ink.flat())),history.map(m=>[m.from,m.line]),invite]);
+  }
+  if (chapters.length) {
+    data[0]=4;
+    data.push(Array.from(chapters,packChapter));
   }
   if (!unpack(data)) throw new TypeError('Invalid gift');
   const bytes = new TextEncoder().encode(JSON.stringify(data));
