@@ -1,3 +1,4 @@
+import {toys,plots,lineLimit,pointLimit} from './layout.js';
 // The v4 IDs are part of the format. Keep these tables in their original order.
 const sites = ['town','library','coast'];
 const skies = ['winter','aurora','dawn'];
@@ -122,10 +123,32 @@ function readResponse(row){
  }
  return extra;
 }
+function readGarden(row,pins){
+ if(!Array.isArray(row)||row.length!==3)return null;
+ const [items,strokes,photo]=row;
+ if(!Array.isArray(items)||items.length>plots.length||!Array.isArray(strokes)||strokes.length>lineLimit||
+    ![0,1].includes(photo)||photo&&!pins.some(p=>p.spot==='tree'&&p.photo)||
+    !(items.length||strokes.length||photo))return null;
+ const pieces=[],snowInk=[];
+ for(const id of items){
+  if(!Number.isInteger(id)||id<0||id>=plots.length*toys.length)return null;
+  const slot=Math.floor(id/toys.length);
+  if(pieces.some(p=>p.slot===slot))return null;
+  pieces.push({slot,kind:toys[id%toys.length]});
+ }
+ let n=0;
+ for(const raw of strokes){
+  const path=readStroke(raw);
+  if(!path?.length||(n+=path.length)>pointLimit)return null;
+  snowInk.push(path);
+ }
+ return {pieces,snowInk,hanging:!!photo};
+}
 function unpack(data) {
   if (!Array.isArray(data)) return null;
   const legacy = data.length === 5;
-  const rich=data[0]===5&&data.length===11;
+  const garden=data[0]===6&&data.length===12;
+  const rich=garden||data[0]===5&&data.length===11;
   const story = rich || (data[0]===4 && data.length===10);
   const modern = story || (data[0]===3 && data.length===9);
   if (!legacy && !modern && (data.length !== 8 || data[0] !== 2)) return null;
@@ -148,8 +171,13 @@ function unpack(data) {
   }
   if(rich){
     const more=readResponse(data[10]);
-    if(!more||!Object.keys(more).length||!Array.isArray(data[9]))return null;
+    if(!more||!garden&&!Object.keys(more).length||!Array.isArray(data[9]))return null;
     Object.assign(custom,more);
+  }
+  if(garden){
+    const layout=readGarden(data[11],custom.pins);
+    if(!layout)return null;
+    Object.assign(custom,layout);
   }
   if (story && (!rich||data[9].length)) {
     const chapters=decodeChapters(data[9]);
@@ -169,7 +197,10 @@ export function encodeGift(info, custom) {
   if (!Array.isArray(chapters) || chapters.length>3) throw new TypeError('Invalid gift chapters');
   const data = [2, info.to, info.from, line, motif, scarf, place,
     looks.map(({ coat, scarf, hair, style, hat }) => ({ coat, scarf, hair, style, hat }))];
-  const rich=custom.touch!=null||custom.response!=null;
+  const {pieces=[],snowInk=[],hanging=false}=custom;
+  if(!Array.isArray(pieces)||pieces.length>plots.length||!Array.isArray(snowInk)||snowInk.length>lineLimit||typeof hanging!=='boolean')throw new TypeError('Invalid layout');
+  const garden=!!(pieces.length||snowInk.length||hanging);
+  const rich=garden||custom.touch!=null||custom.response!=null;
   if (rich || chapters.length || custom.site || custom.ink || custom.pins || custom.history || custom.invite || custom.sky || custom.snow) {
     const {site='town',sky='winter',snow='normal',pins=[],ink=[],history=[],invite='heart'}=custom;
     if (ink.length>80 || !ink.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)&&v>=0&&v<=255)))
@@ -185,6 +216,14 @@ export function encodeGift(info, custom) {
   if(rich){
     const e=custom.response;
     data.push([custom.touch??null,e==null?null:[modes.indexOf(e.mode),e.seconds,packStroke(e.left),packStroke(e.right)]]);
+  }
+  if(garden){
+    const items=Array.from(pieces,({slot,kind})=>{
+      const index=toys.indexOf(kind);
+      if(!Number.isInteger(slot)||slot<0||slot>=plots.length||index<0)throw new TypeError('Invalid miniature');
+      return slot*toys.length+index;
+    });
+    data[0]=6;data.push([items,Array.from(snowInk,packStroke),Number(hanging)]);
   }
   if (!unpack(data)) throw new TypeError('Invalid gift');
   const bytes = new TextEncoder().encode(JSON.stringify(data));

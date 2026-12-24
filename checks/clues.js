@@ -40,7 +40,7 @@ try {
   // Data URLs let the real modules run without giving the fixture a server.
   const moduleText = name => readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
   const dataURL = text => 'data:text/javascript;base64,'+Buffer.from(text).toString('base64');
-  const source = moduleText('director.js').replace("'./clues.js'",JSON.stringify(dataURL(moduleText('clues.js'))));
+  const source = moduleText('director.js').replace("'./layout.js'",JSON.stringify(dataURL(moduleText('layout.js')))).replace("'./clues.js'",JSON.stringify(dataURL(moduleText('clues.js'))));
   await page.evaluate(async ({module,memory,reply})=>{
     const {director} = await import(module);
     const audit = window.audit = {calls:[],edits:0,reply,memory,aborts:0};

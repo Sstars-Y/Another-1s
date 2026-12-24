@@ -1,5 +1,71 @@
 import * as T from "three";
 
+// Two luminous window strips and their pools on the snow share one draw.
+// The projection moves in locomotive space, so it stays attached to the
+// cabin on curves, when the story clock stops, and in a tabletop view.
+function cabinLight(engine) {
+  const vertices = [], index = [];
+  function plane(x0, x1, y0, y1, z0, z1) {
+    const a = vertices.length / 3;
+    vertices.push(x0,y0,z0, x1,y0,z0, x1,y1,z1, x0,y1,z1);
+    index.push(a,a+1,a+2, a,a+2,a+3);
+  }
+  for (const z of [-.153, .153]) plane(-.502,-.123,.264,.49,z,z);
+  // The rail head is above this light. It occludes the pool naturally.
+  plane(-.632,.012,-.047,-.047,-.85,.395);
+  plane(.22,1.24,-.047,-.047,-.38,.38);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+  geo.setIndex(index);
+  const glow = {value:1};
+  const material = new T.ShaderMaterial({
+    transparent:true, depthWrite:false, side:T.DoubleSide, forceSinglePass:true,
+    uniforms:{glow},
+    vertexShader:`varying vec3 local;
+      void main(){
+        local=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec3 local;
+      uniform float glow;
+      void main(){
+        vec3 color=vec3(1.,.656,.247);
+        float alpha;
+        if(local.y>.1){
+          vec2 p=vec2(abs(local.x+.3125)-.0625,local.y-.389);
+          vec2 gap=vec2(.044,.053)-abs(p);
+          float pane=smoothstep(-.0015,.002,min(gap.x,gap.y));
+          float hot=clamp(1.-dot(p,p)*156.+p.y*5.,0.,1.);
+          color=mix(color,vec3(1.,.961,.727),hot*pane);
+          float halo=.46*exp(-dot(p,p)*268.);
+          alpha=mix(halo,.93,pane);
+        }else if(local.x<.1){
+          float len=abs(local.z);
+          float spread=.045+.087*len;
+          float x=abs(local.x+.313)-.064-.084*len;
+          float rays=1.-smoothstep(.14,1.,abs(x)/spread);
+          float falloff=smoothstep(.1,.21,len)*(1.-smoothstep(.18,local.z>0.?.393:.84,len));
+          alpha=falloff*(.21*rays+.12*exp(-69.*x*x));
+        }else{
+          float x=local.x-.34;
+          float z=local.z/(.11+.22*x);
+          alpha=.23*exp(-4.*z*z)*smoothstep(0.,.22,x)*(1.-smoothstep(.28,.89,x));
+          color=vec3(1.,.797,.395);
+        }
+        gl_FragColor=vec4(color,alpha*glow);
+      }`
+  });
+  const light = new T.Mesh(geo, material);
+  light.name = 'Cabin lanterns';
+  light.renderOrder = 3;
+  engine.add(light);
+  engine.userData.glow = (time, level = 1) => {
+    glow.value = T.MathUtils.clamp(level,0,1) *
+      (.961 + .023*Math.sin(2.73*time) + .016*Math.sin(5.831*time));
+    light.visible = glow.value > .002;
+  };
+}
+
 export function train() {
   const engine = new T.Group();
   engine.name = "Christmas Express";
@@ -73,6 +139,8 @@ export function train() {
       box(gold, x, 0.389, side * 0.145, 0.105, 0.125, 0.009);
       box(glass, x, 0.389, side * 0.15, 0.089, 0.108, 0.005);
       box(gold, x, 0.408, side * 0.154, 0.09, 0.006, 0.004);
+      box(gold, x, 0.37, side * 0.154, 0.005, 0.07, 0.004);
+      box(snow, x, 0.331, side * 0.156, 0.104, 0.006, 0.016);
     }
     box(gold, -0.312, 0.266, side * 0.146, 0.079, 0.036, 0.009);
     box(red, -0.312, 0.266, side * 0.152, 0.066, 0.024, 0.005);
@@ -102,5 +170,6 @@ export function train() {
   drum(black, 0.297, 0.511, 0, 0.04, 0.05, "y", 0.073);
   drum(iron, 0.297, 0.54, 0, 0.077, 0.016);
   drum(black, 0.297, 0.549, 0, 0.061, 0.002);
+  cabinLight(engine);
   return engine;
 }

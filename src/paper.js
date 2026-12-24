@@ -1,3 +1,4 @@
+import {drawSnow,toyLabel,spotLabel} from './layout.js';
 import {replyText,drawAnswer} from './answer.js';
 import {loadGiftFile} from './delivery.js';
 import {pairedInk} from './frost.js';
@@ -100,6 +101,15 @@ function read(parent,{info,custom}){
   add(section,'h4','', ['第一幕','第二幕','第三幕'][index]+'　'+places[site]+' · '+skies[sky]);
   add(section,'p','',text);
  });
+ if(custom.pieces?.length||custom.snowInk?.length){
+  const site=add(letter,'section','paper-chapter');
+  add(site,'h4','','我们的小镇');
+  if(custom.pieces?.length)add(site,'p','',custom.pieces.map(p=>spotLabel[p.slot]+'的'+toyLabel[p.kind]).join('、'));
+  if(custom.snowInk?.length){
+   const c=add(site,'canvas','paper-snow');c.width=768;c.height=288;c.setAttribute('aria-label','雪地上的手写笔迹');
+   drawSnow(c.getContext('2d'),custom.snowInk);
+  }
+ }
  if(custom.response){
   add(letter,'p','paper-echo',replyText(custom.response,info.from));
   if(custom.response.left.length){
@@ -116,7 +126,7 @@ function read(parent,{info,custom}){
   add(memories,'h3','','藏在雪里的回忆');
   for(const {spot,photo,text} of pins){
    const card=add(memories,'figure','paper-pin');
-   add(card,'h4','',spots[spot]);
+   add(card,'h4','',spot==='tree'&&custom.hanging?'挂在圣诞树上的照片':spots[spot]);
    if(photo&&photo.startsWith('data:image/jpeg;base64,')){
     const picture=add(card,'img');
     picture.alt=spots[spot]+'的照片';

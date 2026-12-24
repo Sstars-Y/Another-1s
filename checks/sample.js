@@ -14,7 +14,7 @@ const letter = {
   note:'桥头卖栗子的阿婆又出摊了。明晚六点，还是我去排队，你来找我？'
 };
 const notes = {
-  lamp:'你说，等灯塔再亮一次就回去。我数到第十七次，你还牵着我的手。',
+  lamp:'你说，等灯塔再亮一次就回去。我数到第六十一次，你还牵着我的手。',
   bench:'那袋栗子里有一颗双胞胎。你掰开，挑了胖的那半颗给我。',
   window:'还记得末班车上那扇起雾的窗吗？上次是你先画的。这回换我。'
 };
@@ -63,7 +63,25 @@ async function write() {
   await click('[data-key=scarf][data-value="#ffbf49"]');
   await click('[data-part="2"]');
   for (const [key,value] of Object.entries(choices)) await click('[data-key='+key+'][data-value='+value+']');
-  await click('#applyLook');
+  await click('[data-part="3"]');
+  for(const [kind,slot] of [['snowman',2],['star',3]]){
+    await click('[data-toy='+kind+']');
+    await click('[data-slot="'+slot+'"]');
+  }
+  await click('#writeSnow');
+  await page.locator('#snowBoundary').waitFor();
+  const field=await page.locator('#snowBoundary').boundingBox();
+  for(const path of [
+    [[.43,.19],[.39,.2],[.34,.31],[.31,.46],[.3,.65],[.33,.77],[.39,.8],[.44,.73],[.45,.57],[.42,.48],[.36,.47],[.31,.55]],
+    [[.54,.32],[.61,.2],[.61,.81]]
+  ]){
+    for(const [i,[x,y]] of path.entries()){
+      await page.mouse.move(field.x+x*field.width,field.y+y*field.height,{steps:i?3:1});
+      if(!i)await page.mouse.down();
+    }
+    await page.mouse.up();
+  }
+  await click('#returnSnow');await click('#applyLook');
   await page.locator('#stage #world').waitFor();
   await click('#hideNotes');
   for (const [spot,text] of Object.entries(notes)) {
@@ -120,6 +138,9 @@ async function write() {
   assert.equal(gift.custom.looks[1].scarf,'#ffbf49');
   assert.deepEqual(gift.custom.chapters,chapters);
   assert.equal(gift.custom.invite,'heart');
+  assert.deepEqual(gift.custom.pieces,[{slot:2,kind:'snowman'},{slot:3,kind:'star'}]);
+  assert.equal(gift.custom.snowInk.length,2);
+  assert.equal(gift.custom.hanging,false);
   assert.ok(gift.custom.touch[0]>150&&gift.custom.touch[1]<127);
   assert.equal(gift.custom.response,undefined);
   assert.ok(gift.custom.ink.length>35);
@@ -162,6 +183,7 @@ async function receive() {
   assert.equal(await page.locator('#chapterCaption').isHidden(),true);
   assert.equal(await page.locator('#chapterNav').isHidden(),true);
   await capture('street');
+  await tap('#readSnow');await page.locator('#readSnowSheet').waitFor();await tap('#snowLetter .close');
   for (const [spot,text] of Object.entries(notes)) {
     await tap('[data-pin='+spot+']');
     await page.locator('#unveil[open]').waitFor();

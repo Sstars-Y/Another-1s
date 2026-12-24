@@ -4,6 +4,7 @@ import {skyName} from './stardust.js';
 export function magic(canvas){
  const ctx=canvas.getContext('2d'),rand=rng(1225061);
  const paintName=skyName();
+ let mist=null;
  let w,h,d,seedTime=0,traces=[],makers=[],squall=0,touch=null;
  const flurries=Array.from({length:300},(_,i)=>({x:rand(),y:rand(),a:rand()*6.283,s:.4+rand()**3*2,b:.24+rand()*.72}));
  function resize(W,H,D){w=W;h=H;d=D;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0)}
@@ -21,6 +22,10 @@ export function magic(canvas){
   touch={x,y,camera,pinched,start:seedTime};
   for(let i=0;i<3;i++)traces.push({x:x*w,y:y*h,dx:(rand()-.5)*38,dy:rand()*35,start:seedTime,r:rand()*3+1});
   if(traces.length>185)traces.splice(0,traces.length-185);
+ }
+ function warm(x,y){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  mist={x,y,start:seedTime};burst(x,y,'heart');
  }
  function burst(x,y,kind='star',delay=0){
    const n=kind==='heart'?165:98,size=Math.min(w,h)*(.133+rand()*.082);
@@ -68,6 +73,16 @@ export function magic(canvas){
    const size=p.s*(galaxy?.64:1);
    if(i%11===0){diamond(x,y,size*2.21,'#ffdf94',p.b*(.53+.35*v));halo(x,y,size*6,'#ffc171',.14)}
    else orb(x,y,size,'#eaf5ff',p.b*(.95+.2*v)*intensity);
+  }
+  if(mist){
+   const t=(time-mist.start)/1.2;
+   if(t>=1)mist=null;
+   else{
+    const r=Math.min(w,h)*(.13+t*.17);
+    const x=mist.x*w,y=mist.y*h-r*t*.24;
+    halo(x,y,r,'#c4f4ff',.4*(1-t));
+    for(let i=0;i<3;i++)halo(x+sin(i*5+t)*r*.23,y+cos(i*4+t)*r*.14,r*.7,'#ffe5b4',.19*(1-t));
+   }
   }
   if(hold)crystal(hold.x*w,hold.y*h,gripTime);
   if(!frozen)squall*=.959;
@@ -122,5 +137,5 @@ export function magic(canvas){
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   if(phase==='fire')paintName(ctx,recipient,w,h,age)
  }
- return {resize,trail,draw,burst,stars,wind(){squall=Math.min(.96,squall+.28)},clear(){makers=[];traces=[];squall=0}}
+ return {resize,trail,draw,burst,warm,stars,wind(){squall=Math.min(.96,squall+.28)},clear(){makers=[];traces=[];squall=0;mist=null}}
 }

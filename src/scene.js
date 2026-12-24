@@ -1,3 +1,4 @@
+import {plotsFor,snowBed} from './layout.js';
 import {bow} from './bow.js';
 import * as T from 'three';
 import {instrument} from './globe.js';
@@ -154,13 +155,14 @@ export function winter(world,room){
   scale=old.scale;resize(old.w,old.h,old.dpr);render(prev);return canvas
  }
  const closeup=new T.PerspectiveCamera(35,1,.04,40);
- function moment(){
+ function moment(view=0){
   const current=lastDraw,mode=current?.mode||'heart',size=1024;
   const before=renderer.getSize(new T.Vector2()),pixelRatio=renderer.getPixelRatio();
   const photo=document.createElement('canvas');photo.width=photo.height=size;
   const c=photo.getContext('2d'),pose=new T.PerspectiveCamera(35,1,.044,45);
   const {x,y,z,yaw}=town.meeting;
-  const angle=yaw+(mode==='hug'?.238:-.082),distance=1.714,aim=y+.391;
+  const framing=Math.max(-.61,Math.min(.61,Math.atan2(3.16*sin(view),3.16*cos(view)-1.17)));
+  const angle=yaw+(Math.abs(view)>.01?framing:mode==='hug'?.238:-.082),distance=1.714,aim=y+.391;
   pose.position.set(x+sin(angle)*distance,aim+.21,z+cos(angle)*distance);
   pose.lookAt(x,aim,z);
   const t=current?.snowTime??2;
@@ -168,7 +170,7 @@ export function winter(world,room){
    renderer.setDrawingBufferSize(size,size,1.5);
    snow.wind.value=0;snow.time.value=t;snow.level.value=.75;snow.pixels.value=size*1.5*1.54;
    globe.fade(0);silk.userData.loosen(1);
-   town.update({snowTime:t,turn:3.3,wind:1,arrive:1,hug:mode==='wait'?0:1,mode,inset:1,clock:1,dim:0});
+   town.update({snowTime:t,turn:3.3,wind:1,arrive:1,hug:mode==='wait'?0:1,mode,inset:1,clock:1,dim:0,still:true});
    renderer.render(scene,pose);
    c.drawImage(world,0,0,size,size);
    if(mode==='heart'){
@@ -186,6 +188,22 @@ export function winter(world,room){
    if(current)render(current);
   }
   return photo;
+ }
+ function villagePrint(){
+  // A small second exposure of the actual decorated scene, including the railway.
+  const shot=new T.PerspectiveCamera(45,1.12,.055,50);
+  shot.position.set(0,3.46,4.89);shot.lookAt(0,.83,.81);
+  const before=renderer.getSize(new T.Vector2()),d=renderer.getPixelRatio();
+  const restore=town.saveView(),prev=lastDraw;
+  const print=document.createElement('canvas');print.width=560;print.height=500;
+  try{
+   renderer.setDrawingBufferSize(560,500,1);
+   snow.level.value=.47;snow.pixels.value=550;snow.wind.value=0;
+   globe.fade(0);silk.userData.loosen(1);
+   town.update({snowTime:2,turn:3.2,wind:1,arrive:1,hug:prev?.mode==='wait'?0:1,mode:prev?.mode||'heart',inset:1,clock:1,dim:0,still:true});
+   renderer.render(scene,shot);print.getContext('2d').drawImage(world,0,0);
+  }finally{renderer.setDrawingBufferSize(before.x,before.y,d);restore();if(prev)render(prev)}
+  return print;
  }
  let backdrop;
  const chapterLens=new T.PerspectiveCamera(34,1,.15,80);
@@ -205,7 +223,7 @@ export function winter(world,room){
    town.memento(chapter.motif&&chapter.motif!=='auto'?chapter.motif:custom.motif);
    const setup=streetShot(chapterLens,town,shot,W,H)||
      streetShot(chapterLens,town,{...shot,shot:'wide'},W,H);
-   town.update({snowTime:2,turn:1.08,wind:1,arrive:0,hug:0,mode:'heart',inset:1,clock:0,dim:0,...setup});
+   town.update({snowTime:2,turn:1.08,wind:1,arrive:0,hug:0,mode:'heart',inset:1,clock:0,dim:0,still:true,...setup});
    const d=Math.min(1.5,Math.sqrt(2400000/(W*H)));
    time.value=2;wind.value=0;level.value=1;
    pixels.value=H*d/(2*Math.tan(chapterLens.fov*Math.PI/360));
@@ -226,7 +244,45 @@ export function winter(world,room){
   }
   return canvas;
  }
- function portrait(host,wide,angle){
+ // Hit targets and the ink sheet use the same perspective camera as the fitting room.
+ function editorMap(W,H,drawing){
+  function project(v){
+   const p=v.project(closeup);
+   return [(1+p.x)*W*.5,(1-p.y)*H*.5];
+  }
+  const point=a=>project(new T.Vector3(...a));
+  const ref=town.landmarks(),tree=ref.tree[0],lamp=ref.lamp[0];
+  const actors=town.crew.map(({actor})=>{
+   const [x,y]=project(actor.localToWorld(new T.Vector3(0,.51,0)));
+   const r=Math.abs(project(actor.localToWorld(new T.Vector3(0,0,0)))[1]-y);
+   return {x,y,r:Math.max(18,r)};
+  });
+  const targets={tree:point(tree),lamp:point(lamp),bridge:point([0,.164,1.74])};
+  const ground=plotsFor(town.place).map(([x,z])=>point([x,.12,z]));
+  const bed=snowBed(town.place);
+  const size=bed.width*H/(2*Math.tan(closeup.fov*Math.PI/360)*closeup.position.distanceTo(new T.Vector3(0,bed.y,bed.z)));
+  const field=drawing?{width:size,height:size*bed.height/bed.width}:null;
+  function hit(x,y){
+   ray.setFromCamera(screen.set(x*2/W-1,1-y*2/H),closeup);
+   const roots=town.crew.map(o=>o.actor);
+   const found=ray.intersectObjects(roots,true)[0];
+   if(found){
+    let node=found.object;
+    while(node&&!roots.includes(node))node=node.parent;
+    if(node)return roots.indexOf(node);
+   }
+   const nearest=actors.map(a=>Math.hypot((x-a.x)/Math.max(18,a.r*.61),(y-a.y)/a.r));
+   return Math.min(...nearest)>1.16?-1:nearest.indexOf(Math.min(...nearest));
+  }
+  const trunk=point([tree[0],.18,tree[2]]);
+  const top=point([tree[0],tree[1]*1.55,tree[2]]);
+  function onTree(x,y){
+   const t=(y-top[1])/(trunk[1]-top[1]);
+   return t>-.05&&t<1.04&&Math.abs(x-mix(top[0],trunk[0],t))<Math.max(23,(trunk[1]-top[1])*(.083+t*.269));
+  }
+  return {actors,targets,ground,field,hit,onTree};
+ }
+ function portrait(host,wide,angle,{drawing=false,arranging=false,weather=2}={}){
   if(!host){
    if(backdrop){backdrop.replaceWith(world);backdrop=null}
    return;
@@ -244,23 +300,33 @@ export function winter(world,room){
   renderer.setDrawingBufferSize(W,H,D);
   const {x,y,z,yaw}=town.meeting;
   const a=yaw+angle,aspect=W/H;
-  closeup.aspect=aspect;closeup.fov=wide?53:35;closeup.updateProjectionMatrix();
+  closeup.up.set(0,1,0);closeup.aspect=aspect;closeup.fov=drawing?34:wide?49:35;closeup.updateProjectionMatrix();
   const focus=1/(2*Math.tan(closeup.fov*Math.PI/360));
-  if(wide){
+  if(drawing){
+   const bed=snowBed(town.place),d=Math.max(bed.width/aspect,bed.height)*focus*1.13;
+   closeup.up.set(0,0,-1);
+   closeup.position.set(0,bed.y+cos(bed.angle)*d,bed.z+sin(bed.angle)*d);
+   closeup.lookAt(0,bed.y,bed.z);
+  }else if(arranging){
+   const d=Math.max(4.21,3.95/aspect);
+   closeup.position.set(sin(angle)*d,2.32+d*.17,cos(angle)*d+.25);
+   closeup.lookAt(0,.82,.845);
+  }else if(wide){
    // Show the skyline, the full landmark and the chosen meeting place.
-   const d=Math.max(4.72,3.17/aspect);
-   closeup.position.set(sin(angle)*d,1.031,cos(angle)*d);
-   closeup.lookAt(0,1.45,0);
+   const d=Math.max(5.45,3.84/aspect);
+   closeup.position.set(sin(angle)*d,1.86,cos(angle)*d);
+   closeup.lookAt(0,1.44,.1);
   }else{
    const d=Math.max(.94,.96/aspect)*focus,aim=y+.342;
    closeup.position.set(x+sin(a)*d,aim+d*.105,z+cos(a)*d);
    closeup.lookAt(x,aim,z);
   }
-  snow.time.value=2;snow.wind.value=0;snow.pixels.value=H*D*focus;snow.level.value=wide?.96:.68;
+  snow.time.value=weather;snow.wind.value=0;snow.pixels.value=H*D*focus;snow.level.value=drawing?0:wide?.96:.68;
   globe.fade(0);silk.userData.loosen(1);
-  town.update({snowTime:2,turn:3.3,wind:1,arrive:wide?.634:.827,hug:0,mode:'palm',inset:1,clock:1,dim:0});
+  town.update({snowTime:weather,turn:3.3,wind:1,arrive:wide?.469:.827,hug:0,mode:'palm',inset:1,clock:1,dim:0,still:true});
   renderer.render(scene,closeup);
+  return editorMap(W,H,drawing);
  }
  const journeys=onExit=>immersive({scene,renderer,town,globe,snow,silk,world,onExit});
- return {resize,resolution,render,square,moment,storyFrame,pins,environment,portrait,journeys,configure:town.configure,memento:town.memento,engrave:globe.rename,get lens(){return {cx,cy,r}},get stats(){return renderer.info.render}}
+ return {resize,resolution,render,square,moment,villagePrint,storyFrame,pins,environment,layout:town.layout,portrait,journeys,configure:town.configure,memento:town.memento,engrave:globe.rename,get lens(){return {cx,cy,r}},get stats(){return renderer.info.render}}
 }

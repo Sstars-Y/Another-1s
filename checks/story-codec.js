@@ -157,3 +157,27 @@ badWire([...v5.slice(0,9),null,pair]);badWire([4,...v5.slice(1)]);badWire([...v5
 const v5large=roundTrip({...attachment,pins:maximal.pins.map(p=>({...p,photo:large}))});
 assert.ok(v5large.length<=780000);
 console.log('PASS opt-in touch and response projection, malformed rows, legacy formats and attachment maximum ('+v5large.length+' chars)');
+
+const emptyPlot={pieces:[],snowInk:[],hanging:false};
+const plot={pieces:['star','fir','lights','box','snowman','fir'].map((kind,slot)=>({slot,kind})),
+ snowInk:Array.from({length:6},()=>maximal.ink),hanging:false};
+const smallPlot=roundTrip({...base,...defaults,...emptyPlot,pieces:plot.pieces});
+assert.equal(wire(smallPlot)[0],6);
+assert.deepEqual(wire(smallPlot)[10],[null,null]);
+assert.equal(encode({...attachment,...emptyPlot}),combined);
+const garden=roundTrip({...attachment,...plot});
+const expanded=wire(garden);
+assert.deepEqual(expanded[11][0],[3,5,12,19,21,25]);
+assert.ok(garden.length+100<12000);
+const artwork={...attachment,...plot,hanging:true,pins:maximal.pins.map(p=>({...p,photo:large}))};
+const biggest=roundTrip({...artwork,pieces:plot.pieces.map(p=>({...p,debug:'private-path'}))},artwork);
+assert.ok(biggest.length<=780000);
+const badLayout=data=>assert.throws(()=>encode({...attachment,...data}),TypeError);
+for(const pieces of [null,'fir',{},[{}],[{slot:6,kind:'box'}],[{slot:-1,kind:'lights'}],[{slot:2,kind:'lamp'}],[{slot:0,kind:'box'},{slot:0,kind:'fir'}],Array(2),[...plot.pieces,plot.pieces[0]]])badLayout({pieces});
+for(const snowInk of [null,{},[[]],[[[1,2]]],[[[45,34],[72,-1]]],[...plot.snowInk,[[4,2],[55,225]]],Array(33).fill([[0,0],[1,1]])])badLayout({snowInk});
+badLayout({hanging:true});badLayout({hanging:1,pieces:plot.pieces});
+for(const bad of [[[],[],0],[[0],[],1],[[0,1],[],0],[[30],[],0],[[-1],[],0],[[3.1],[],0],['234',[],0],[[],['AA'],0],[[],['!!'],1],null,[],[null,null,null],[[],[],true]]){
+ badWire([...expanded.slice(0,11),bad]);
+}
+badWire([5,...expanded.slice(1)]);badWire(expanded.slice(0,11));badWire([...expanded,0]);
+console.log('PASS v6 miniature locations, opt-in tree photo, 480 snow points and all attachments ('+biggest.length+' chars)');

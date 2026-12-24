@@ -9,7 +9,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -23,19 +23,32 @@ jobs:
           npm ci --no-fund --no-audit
           npm run build
           git diff --exit-code --stat -- winter.js THREE-LICENSE.txt
-      - name: 检查礼物格式、AI 接口和示例来信
+      - name: 检查六代礼物格式和故事规则
         run: |
           node checks/codec.js
           node checks/story-codec.js
           node checks/story-skills.js
+      - name: 检查结尾、模型接口与数据范围
+        run: |
           node checks/ending.js
           node checks/clues.js
           node checks/director.js
+      - name: 检查寄存、草稿和图文收件
+        run: |
           node checks/parcel.js
           node checks/paper.js
           node checks/post.js
+      - name: 检查分幕创作与收件
+        run: |
           node checks/story.js
+      - name: 检查指尖光与回应
+        run: |
           node checks/response.js
+      - name: 检查立体布置与回信续写
+        run: |
+          node checks/garden.js
+      - name: 生成示例来信与发布文件
+        run: |
           node checks/sample.js
           python3 pack.py --pages
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf

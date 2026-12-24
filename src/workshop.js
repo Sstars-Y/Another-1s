@@ -11,7 +11,7 @@ const fields=['to','from','memory','note'];
 const places={town:'小镇',library:'图书馆',coast:'灯塔'};
 const skies={winter:'冬夜',aurora:'极光',dawn:'晨曦'};
 const labels={heart:'想说的话',hug:'抱住对方时，想说什么？',wish:'想一起实现的愿望',question:'想问对方的话'};
-const blankExtras=()=>({pins:[],ink:[],history:[],invite:'heart',chapters:[],touch:null,response:null});
+const blankExtras=()=>({pins:[],ink:[],history:[],invite:'heart',chapters:[],touch:null,response:null,pieces:[],snowInk:[],hanging:false});
 export function extrasFrom(custom={}){
  const extra=blankExtras();
  for(const key in extra)if(custom[key]!=null)extra[key]=custom[key];
@@ -49,8 +49,8 @@ export function workshop(scene,{current,commit,restore,preview,contact}){
  function repaint(){
   if(!modal.open || $('studio').open || $('storyboard').open)return;
   const {custom}=draftGift();
-  $('designCaption').textContent=places[custom.site]+' · '+skies[custom.sky];
-  scene.environment(custom);scene.configure(custom.looks,custom.place);scene.memento(custom.motif);
+  $('designCaption').textContent=places[custom.site]+' · '+skies[custom.sky]+(custom.pieces.length||custom.snowInk.length?' · 继续布置':'');
+  scene.layout(custom);scene.environment(custom);scene.configure(custom.looks,custom.place);scene.memento(custom.motif);
   const canvas=scene.moment();canvas.setAttribute('aria-hidden','true');
   $('scenePreview').querySelector('canvas')?.remove();
   $('scenePreview').prepend(canvas);
@@ -103,10 +103,17 @@ export function workshop(scene,{current,commit,restore,preview,contact}){
   modal.showModal();modal.scrollTop=0;writing=false;refresh();writing=true;
  }
  const editor=director({
-  get:()=>({info:draft(),design}),
+  get:()=>({info:draft(),design,pieces:extra.pieces}),
   apply(patch){
    const merge=(obj,props)=>{for(const [k,v] of Object.entries(props)){if(v===null)delete obj[k];else obj[k]=v}};
-   const {looks,note,...changes}=patch;
+   const {looks,note,pieces,...changes}=patch;
+   if(pieces){
+    const slots=new Map(extra.pieces.map(({slot,kind})=>[slot,kind]));
+    for(const [slot,kind] of Object.entries(pieces)){
+     if(kind==='empty')slots.delete(+slot);else slots.set(+slot,kind);
+    }
+    extra.pieces=Array.from(slots,([slot,kind])=>({slot,kind}));
+   }
    if(looks)looks.forEach((look,i)=>merge(design.looks[i],look));
    if(note!==undefined)$('note').value=note||'';
    merge(design,changes);refresh();
@@ -136,7 +143,11 @@ export function workshop(scene,{current,commit,restore,preview,contact}){
   restore:refresh
  });
  $('undoStory').onclick=()=>{undo?.();undo=null;refresh()};
- const keeps=keepsake({get:()=>extra,apply:data=>{Object.assign(extra,data);refresh()}});
+ const keeps=keepsake({get:()=>extra,apply:data=>{
+  const tree=pins=>pins.find(p=>p.spot==='tree')?.photo;
+  if(tree(extra.pins)!==tree(data.pins))extra.hanging=false;
+  Object.assign(extra,data);refresh();
+ }});
  $('personal').onclick=$('editCopy').onclick=()=>open();
  $('writeBack').onclick=()=>open(current().inbox);
  $('touchEntry').onclick=()=>{
@@ -177,10 +188,10 @@ export function workshop(scene,{current,commit,restore,preview,contact}){
   restore();
  });
  studio(scene,{
-  current:()=>modal.open?{design,base:imagine(draft())}:current(),
-  commit:next=>{
-   if(modal.open)design=next;
-   else commit({design:next});
+  current:()=>modal.open?{design,base:draftGift().custom,extra}:current(),
+  commit:(next,layout)=>{
+   if(modal.open){design=next;Object.assign(extra,layout)}
+   else commit({design:next,layout});
   },
   restore:()=>{restore();if(modal.open)refresh()}
  });

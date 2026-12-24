@@ -73,7 +73,7 @@ export function delivery({draftGift,present,makeCard,tip}){
   }catch{$('delivery').textContent='礼物未能生成，请重试。'}
  };
  $('download').onclick=async()=>{
-  try{download(await png(makeCard(present())),cardName)}
+  try{download(await png(makeCard(present(),true)),cardName)}
   catch{tip('图片未生成，请重试。')}
  };
  $('saveStamp').onclick=async()=>{

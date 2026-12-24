@@ -38,7 +38,8 @@ function wardrobe(side, look) {
 // Bake the painted pieces into a single indexed mesh for each moving part.
 function carve(name, material, build) {
   const vertices = [], normals = [], colors = [], indices = [];
-  function paint(tint, shape) {
+  const eyelids = [];
+  function paint(tint, shape, blink) {
     const offset = vertices.length / 3;
     const { position, normal } = shape.attributes;
     const color = new T.Color(tint);
@@ -50,10 +51,11 @@ function carve(name, material, build) {
       colors.push(color.r * grain, color.g * grain, color.b * grain);
     }
     for (const index of shape.index.array) indices.push(offset + index);
+    if (blink) eyelids.push([offset, offset + position.count, blink]);
   }
-  function oval(c, x, y, z, rx, ry, rz, roll = 0, yaw = 0, n = 12) {
+  function oval(c, x, y, z, rx, ry, rz, roll = 0, yaw = 0, n = 12, blink = 0) {
     const shape = new T.SphereGeometry(1, n, Math.max(4, n / 2));
-    paint(c, shape.scale(rx, ry, rz).rotateZ(roll).rotateY(yaw).translate(x, y, z));
+    paint(c, shape.scale(rx, ry, rz).rotateZ(roll).rotateY(yaw).translate(x, y, z), blink);
   }
   function turn(c, profile, depth = 1, x = 0, z = 0, n = 20) {
     const points = profile.map(([y, radius]) => new T.Vector2(radius, y));
@@ -65,6 +67,20 @@ function carve(name, material, build) {
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
   geometry.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  // The eyes stay in the head's existing draw call. A blink curls each dark
+  // bead into a shallow arc and tucks its glint behind the cheek.
+  if (eyelids.length) {
+    const closed = geometry.attributes.position.clone();
+    for (const [first, last, blink] of eyelids) {
+      for (let i = first; i < last; i++) {
+        const x = closed.getX(i), z = closed.getZ(i);
+        const edge = (Math.abs(x) - .061) / .014;
+        closed.setXYZ(i, x, .136 + .14 * (closed.getY(i) - .139) + .005 * edge * edge,
+          z - (blink === 2 ? .028 : 0));
+      }
+    }
+    geometry.morphAttributes.position = [closed];
+  }
   const mesh = new T.Mesh(geometry, material);
   mesh.name = name;
   mesh.castShadow = true;
@@ -133,8 +149,8 @@ function head(side, p, material) {
         oval(p.sheen, d * 0.153, 0.094, 0.089, 0.009, 0.073, 0.006, -d * 0.08);
       }
       oval(0xef8073, d * 0.09, 0.103, 0.118, 0.027, 0.014, 0.005, 0, d * 0.58);
-      oval(0x321e24, d * 0.061, 0.139, 0.139, 0.014, 0.02, 0.009, 0, d * 0.35);
-      oval(0xfff9ea, d * 0.061 - 0.003, 0.145, 0.147, 0.0042, 0.005, 0.0025, 0, 0, 8);
+      oval(0x321e24, d * 0.061, 0.139, 0.139, 0.014, 0.02, 0.009, 0, d * 0.35, 12, 1);
+      oval(0xfff9ea, d * 0.061 - 0.003, 0.145, 0.147, 0.0042, 0.005, 0.0025, 0, 0, 8, 2);
     }
     oval(0xee966a, 0, 0.115, 0.146, 0.013, 0.01, 0.011);
     const smile = new T.QuadraticBezierCurve3(
@@ -263,6 +279,31 @@ function fitSleeve(sleeve, side, inner) {
   }
   geo.morphAttributes.position = [bent];
   geo.morphAttributes.normal = [normals];
+  if (!inner) {
+    // The outside mitten lifts to the loose end of the scarf. Keep the wrist
+    // rigid while the elbow curves away from the coat.
+    const reach = new T.Vector3(side * .062, .446, .15).sub(sleeve.position).normalize();
+    const tuck = new T.Quaternion().setFromUnitVectors(down, reach);
+    sleeve.userData.pose.tuck = tuck;
+    const out = new T.Vector3(side * .034, -.032, 0).applyQuaternion(tuck.clone().invert());
+    out.y = 0;
+    const adjusted = position.clone(), smooth = normal.clone();
+    for (let i = 0; i < position.count; i++) {
+      v.fromBufferAttribute(position, i);
+      const u = T.MathUtils.clamp(-v.y / .126, 0, 1);
+      const bend = Math.sin(Math.PI * u);
+      tangent.copy(out).multiplyScalar(Math.PI * Math.sin(2 * Math.PI * u));
+      tangent.y = -.126;
+      q.setFromUnitVectors(down, tangent.normalize());
+      v.y += .126 * u;
+      v.applyQuaternion(q).addScaledVector(out, bend * bend);
+      adjusted.setXYZ(i, v.x, v.y - .126 * u, v.z);
+      v.fromBufferAttribute(normal, i).applyQuaternion(q);
+      smooth.setXYZ(i, v.x, v.y, v.z);
+    }
+    geo.morphAttributes.position.push(adjusted);
+    geo.morphAttributes.normal.push(smooth);
+  }
   sleeve.updateMorphTargets();
 }
 
@@ -286,16 +327,19 @@ export function person(side, look) {
   return figure;
 }
 
-export function embrace(figure, amount, mode = 'palm') {
+export function embrace(figure, amount, mode = 'palm', time = 0, arrive = 0) {
   const side = figure.userData.side;
   const t = T.MathUtils.clamp(amount, 0, 1);
   const wrap = mode === 'hug' ? t : 0;
   const near = figure.getObjectByName('reaching-arm');
+  const outer = figure.getObjectByName('outer-arm');
   const face = figure.getObjectByName('head');
   const coat = figure.getObjectByName('coat');
   // The higher arm lifts a little sooner so the two cuffs can pass.
   poseSleeve(near, wrap + (side > 0 ? 0.74 : -0.16) * wrap * (1 - wrap));
-  poseSleeve(figure.getObjectByName('outer-arm'), wrap);
+  poseSleeve(outer, wrap);
+  outer.morphTargetInfluences[1] = 0;
+  face.morphTargetInfluences[0] = 0;
   // Lean from the ankles. The boot soles stay rooted at y = 0.
   coat.matrixAutoUpdate = false;
   coat.matrix.makeShear(0, 0, -side * 0.067 * wrap, 0.105 * wrap, 0, 0);
@@ -308,13 +352,48 @@ export function embrace(figure, amount, mode = 'palm') {
     near.rotation.set(-.273 - (mode==='heart'?.16*t:0), 0, -side * (.39 + lift * t), 'ZXY');
     face.rotation.set(-0.018 - 0.024 * t, -side * (0.05 + 0.32 * t),
       side * (0.01 + 0.084 * t), 'YXZ');
-    return;
+  } else {
+    // Let their cheeks pass on opposite sides, with the taller figure looking
+    // down. The brim follows the head only after the arms have started lifting.
+    const lean = wrap * wrap * (2 - wrap);
+    face.position.set(-side * 0.052 * lean, 0.49, side * 0.026 * lean).applyAxisAngle(up, side);
+    face.rotation.set(-0.018 + (side < 0 ? -0.192 : 0.083) * lean,
+      -side * (0.05 - 0.2 * lean), side * 0.01 + (side < 0 ? -0.005 : -0.28) * lean, 'YXZ');
   }
+  if (time > 0) idle(side, face, coat, near, outer, time, t, wrap, arrive);
+}
 
-  // Let their cheeks pass on opposite sides, with the taller figure looking
-  // down. The brim follows the head only after the arms have started lifting.
-  const lean = wrap * wrap * (2 - wrap);
-  face.position.set(-side * 0.052 * lean, 0.49, side * 0.026 * lean).applyAxisAngle(up, side);
-  face.rotation.set(-0.018 + (side < 0 ? -0.192 : 0.083) * lean,
-    -side * (0.05 - 0.2 * lean), side * 0.01 + (side < 0 ? -0.005 : -0.28) * lean, 'YXZ');
+const smooth = T.MathUtils.smoothstep;
+function idle(side, face, coat, near, outer, time, amount, wrap, arrive) {
+  // Sample the supplied story clock directly. Seeking a chapter, pausing it
+  // or taking a picture can't leave any accumulated motion behind.
+  const left = side < 0;
+  const pulse = Math.sin(time * (left ? 1.64 : 1.43) + side * .82);
+  const rise = (.0045 + pulse * .0045) * (1 - .53 * wrap);
+  coat.matrix.elements[5] += rise;
+  coat.matrix.elements[6] += rise * .32;
+  near.position.y += rise * .432;
+  outer.position.y += rise * .432;
+  face.position.y += rise * .49;
+
+  const phase = (time + (left ? .6 : 2.1)) % (left ? 4.37 : 5.03);
+  const closed = smooth(phase, 2.75, 2.828) * (1 - smooth(phase, 2.861, 2.967));
+  face.morphTargetInfluences[0] = closed;
+  const glance = (time + (left ? .41 : 0)) % 7.86;
+  const look = smooth(glance, 1.68, 2.65) * (1 - smooth(glance, 4.38, 5.56)) * (1 - wrap);
+  face.rotation.y -= side * look * (.31 - amount * .138);
+  face.rotation.x += side * look * .061 + pulse * .009 + closed * .01;
+  face.rotation.z += side * look * .028;
+
+  // Take turns adjusting the scarf only while waiting, before the approach.
+  const beat = (time + (left ? 0 : 6.4)) % 12.8;
+  const free = (1 - smooth(amount, 0, .1)) * (1 - smooth(arrive, .68, .91));
+  const lift = smooth(beat, 3.71, 4.36) * (1 - smooth(beat, 4.86, 5.59)) * free;
+  if (lift > 0) {
+    outer.quaternion.slerp(outer.userData.pose.tuck, lift);
+    outer.morphTargetInfluences[1] = lift;
+    outer.position.y += .011 * lift * Math.sin((beat - 4.37) * 9.6);
+    face.rotation.x += lift * .066;
+    face.rotation.z -= side * lift * .05;
+  }
 }

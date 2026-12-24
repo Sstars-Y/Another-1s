@@ -1,3 +1,4 @@
+import {streetWeather} from './weathervane.js';
 import {touch} from './touch.js';
 import {replyText,drawAnswer} from './answer.js';
 import {paper} from './paper.js';
@@ -68,7 +69,10 @@ opened=inbox;
 const memories=stroll($('pins'),$('previous'));
 let chapter=-1,chapterStart=0,captionFade=null,spreadUsed=false;
 const chapters=()=>opened?extra.chapters:sampleChapters;
-const hasLetters=()=>!opened||extra.pins.length>0||extra.history.length>0;
+const hasLetters=()=>!opened||extra.pins.length>0||extra.history.length>0||extra.snowInk.length>0||extra.pieces.length>0;
+let flurry=0;
+const lane=streetWeather({tip,enabled:()=>phase==='street'&&chapter<0&&!film&&!failed&&!dialogOpen(),
+ snow(){fx.wind();fx.wind();fx.wind();trailPulse=1;flurry=1}});
 let completedHeart=[],replayFrame=-1,replyDraft=false;
 let seconds=0,stayStart=null,heldBy=null,pressAt=0,restingAngle=0;
 const elapsed=sec=>{
@@ -77,7 +81,7 @@ const elapsed=sec=>{
 };
 function applyDesign(){
  custom={...styled(base,design),...extra};
- scene.environment(custom);scene.configure(custom.looks,custom.place);scene.memento(custom.motif);
+ scene.layout(custom);scene.environment(custom);scene.configure(custom.looks,custom.place);scene.memento(custom.motif);
 }
 applyDesign();
 let target={x:0,y:0},s={snowTime:2,turn:0,wind:0,arrive:0,hug:0,inset:0,contact:0,focus:0,clock:0,look:{x:0,y:0},orbit:0,mode:'heart',pulse:0};
@@ -150,8 +154,8 @@ function sync(){
  contact.sync(home&&opened&&!film?extra.touch:null,()=>{
   if(phase!=='home'||film||visiting||dialogOpen())return;
   const {cx,cy,r}=scene.lens;
-  fx.burst((cx+r*(extra.touch[0]/127.5-1))/width,(cy+r*(extra.touch[1]/127.5-1))/height,'heart');
   s.focus=1;s.wind=1;setPhase('enter');assist=true;
+  fx.warm((cx+r*(extra.touch[0]/127.5-1))/width,(cy+r*(extra.touch[1]/127.5-1))/height);
  });
  show('echoPanel',phase==='echo');
  if(phase==='echo'){
@@ -162,12 +166,13 @@ function sync(){
  show('customize',!inbox&&home);show('personal',!inbox);
  show('editCopy',inbox);
  text('midnight','00:00:00');show('midnight',!film&&phase==='fire');
- show('again',end);show('share',end||!inbox&&(opened||JSON.stringify(design)!==JSON.stringify(blankDesign())));
+ show('again',end);show('share',end||!inbox&&(opened||extra.pieces.length||extra.snowInk.length||extra.pins.length||JSON.stringify(design)!==JSON.stringify(blankDesign())));
  $('wind').className=inbox?'primary':'plain';
  $('wind').lastElementChild.textContent=inbox?'拆开礼物':opened?'预览故事':'拆开示例礼物';
  $('writeBack').textContent=inbox?'写一封回信':opened?'修改这封信':'制作圣诞礼物';
  const strolling=phase==='street'&&!film&&chapter<0;
  show('pins',strolling);
+ lane.sync(strolling&&!visiting,extra.snowInk);
  show('previous',strolling&&extra.history.length>0);
  show('chapterCaption',chapter>=0&&!visiting);
  show('chapterNav',chapter>=0&&!film&&!visiting);
@@ -227,7 +232,7 @@ function setPhase(next,overflow=0){
  if(next==='echo'){replayFrame=-1;s.mode=extra.response.mode||'wait'}
  if(phase==='echo'&&next!=='echo'){s.mode='heart';s.hug=s.arrive=s.contact=0}
  phase=next;index=next==='stay'||next==='echo'?9:phases.indexOf(next);age=overflow;progress=0;pointer=null;path=[];assist=false;steady='';sustain=0;wrist=null;handGap=0;
- lastGesture=-1;previousProgress=0;seen.clear();$('tip').style.opacity=0;fx.clear();plantedAt=-10;gripTime=0;
+ flurry=0;lastGesture=-1;previousProgress=0;seen.clear();$('tip').style.opacity=0;fx.clear();plantedAt=-10;gripTime=0;
  if(next==='home'||next==='final'){
   film=false;paused=false;filmTime=0;orbit=0;
   slowFrames=0;renderScale=1;scene.resolution(1);
@@ -345,11 +350,14 @@ for(const event of ['pointermove','pointerdown','keydown'])document.addEventList
 $('pause').onclick=()=>{if(film){paused=!paused;revealPlayer();text('pause',paused?'继续':'暂停')}};
 for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
 const inscription=()=>[info.from,info.to].filter(Boolean).join('  &  ');
-function makeCard({info,custom}){
+function makeCard({info,custom},personal=false){
  scene.engrave(inscription());
  try{
   const timed=phase==='final'&&seconds>0;
-  return postcard({...info,...custom,scene:timed?scene.moment():scene.square(),duration:timed?elapsed(seconds):''});
+  const autograph=personal&&timed&&completedHeart.length?{left:extra.ink,right:completedHeart}:custom.response;
+  const village=custom.pieces?.length||custom.hanging?scene.villagePrint():null;
+  return postcard({...info,...custom,scene:timed?scene.moment(restingAngle):scene.square(),
+   duration:timed?elapsed(seconds):'',autograph,village});
  }finally{if(phase==='home')scene.engrave('')}
 }
 const creator=workshop(scene,{
@@ -359,6 +367,11 @@ const creator=workshop(scene,{
     left:completedHeart.length?extra.ink:[],right:completedHeart}:null}),
  commit:data=>{
   design=data.design;
+  if(data.layout){
+   Object.assign(extra,data.layout);
+   // A personally arranged world must never be mixed with the sample's letters.
+   if(!opened&&(extra.pieces.length||extra.snowInk.length||extra.pins.length||JSON.stringify(design)!==JSON.stringify(blankDesign())))opened=true;
+  }
   if(data.info){
    info=data.info;base=data.base;extra=data.extra;inbox=inbox&&!data.reply;opened=true;replyDraft=!!data.reply;
    setPhase('home');
@@ -409,7 +422,7 @@ $('explore').onclick=()=>{
 for(const mode of ['ar','vr','camera','tour'])$(mode+'Mode').onclick=()=>{
  if(visiting||failed)return;
  if(cam)stopHands();
- menu.close();contact.stop();visiting=true;pointer=null;$('tip').style.opacity=0;
+ menu.close();contact.stop();lane.stop();visiting=true;pointer=null;$('tip').style.opacity=0;
  if(chapter>=0){changeScenery(chapters()[chapter],custom);sync()}
  scene.engrave(inscription());travel.start(mode,phase==='final'||exploring?s.mode:'hug');
 };
@@ -594,7 +607,7 @@ function step(dt){
  }
  const p=active?clamp(age/(film?lengths[index]:(durations[phase]||1))):0;
  const frozen=index>=4&&index<=9&&(index!==4||age>=2.65);
- if(!frozen)s.snowTime+=dt;
+ if(!frozen){s.snowTime+=dt*(1+flurry*3.4);flurry*=Math.exp(-dt*1.4)}
  s.pulse=frozen?0:trailPulse;trailPulse*=Math.exp(-dt*2.48);
  if(!film){s.look.x=mix(s.look.x,target.x,1-Math.exp(-dt*3.7));s.look.y=mix(s.look.y,target.y,1-Math.exp(-dt*4))}
  else{s.look.x=s.look.y=0}
@@ -642,7 +655,7 @@ function step(dt){
  s.roses=phase==='street'&&time-plantedAt<7?time-plantedAt:-1;
  s.dim=phase==='gift'?ease(age/.85):phase==='wind'?1-ease((input-.26)/.27):0;
  s.keyClick=phase==='enter'?ease((age-.15)/.45):phase==='return'?1+ease((p-.86)/.12):phase==='final'?2:index>=3?1:0;
- s.snowLevel=phase==='wind'?ease((input-.68)/.18):phase==='gift'?1-s.dim:1;
+ s.snowLevel=phase==='wind'?ease((input-.68)/.18):phase==='gift'?1-s.dim:1+flurry*.58;
  if(phase==='clock'){
   text('snowclock',age<.85?'23:59:57':age<1.75?'23:59:58':age<2.65?'23:59:59':'23:59:60');
   $('snowclock').style.opacity=ease(age/.45)*(1-ease((p-.74)/.23));

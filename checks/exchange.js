@@ -21,7 +21,7 @@ async function open(name,phone=false){
   window.fetch=async(url,init)=>{
    if(String(url)!=='https://model.test/v1/chat/completions')throw Error('URL');
    if(init.body.includes('PRIVATE'))throw Error('privacy');
-   const patch={site:'coast',snow:'light',sky:'aurora',looks:[{style:'long'},{scarf:'#409876'}]};
+   const patch={site:'coast',pieces:{2:'snowman',4:'lights'},snow:'light',sky:'aurora',looks:[{style:'long'},{scarf:'#409876'}]};
    return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify(patch)}}]}));
   };
   const frame=window.requestAnimationFrame.bind(window);
@@ -60,6 +60,9 @@ try{
  await fill('aiBase','https://model.test/v1');await fill('aiModel','sample');
  await fill('aiKey','PRIVATE-key');await fill('aiPrompt','灯塔前看极光');
  await click('#aiSend');await p.locator('#aiStatus').filter({hasText:'已应用'}).waitFor();
+ assert.match(await p.innerText('#aiHistory'),/左边雪坡.*雪人/);
+ await click('#aiUndo');await p.fill('#aiPrompt','海边的左边雪坡堆雪人，右边路灯旁挂灯串');
+ await click('#aiSend');await p.locator('#aiStatus').filter({hasText:'已应用'}).waitFor();
  await click('#aiBack');await click('#dress');await click('[data-part="2"]');
  await click('[data-key=place][data-value=bridge]');await p.waitForTimeout(500);await shot('coast');
  await click('#applyLook');await p.waitForSelector('#stage #world');await click('#hideNotes');
@@ -82,6 +85,7 @@ try{
  await click('#seal');await p.waitForSelector('#sharing[open]');await shot('send');
  const gift=await exportFile('outgoing');
  assert.ok(gift.custom.ink.length>35);
+ assert.deepEqual(gift.custom.pieces,[{slot:2,kind:'snowman'},{slot:4,kind:'lights'}]);
  assert.equal(gift.custom.site,'coast');assert.equal(gift.custom.sky,'aurora');
  assert.equal(gift.custom.looks[1].scarf,'#409876');assert.equal(gift.custom.place,'bridge');
  assert.equal(gift.custom.pins.length,2);
@@ -116,7 +120,7 @@ try{
  await shot('reply-editor');await click('#seal');await p.waitForSelector('#sharing[open]');
  const answer=await exportFile('answer');
  assert.deepEqual(answer.custom.history,[{from:'小雪',line:gift.custom.line}]);assert.equal(answer.custom.invite,'hug');
- assert.equal(answer.custom.line,'说好了，海边见。');assert.equal(answer.custom.response,undefined);assert.equal(answer.custom.touch,undefined);assert.deepEqual(answer.custom.pins,gift.custom.pins);
+ assert.equal(answer.custom.line,'说好了，海边见。');assert.equal(answer.custom.response,undefined);assert.equal(answer.custom.touch,undefined);assert.deepEqual(answer.custom.pieces,gift.custom.pieces);assert.deepEqual(answer.custom.pins,gift.custom.pins);
  assert.equal(answer.info.from,'冬冬');assert.equal(answer.info.to,'小雪');
  console.log('PASS recipient, merged ink, freeze, hold and release, timer, card and reply');
  await open('index.html');

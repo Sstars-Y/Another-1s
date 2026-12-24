@@ -23,7 +23,7 @@ async function pageFor(width,height,url=launch,online=false){
  p.setDefaultTimeout(9000);
  if(online)await p.route('**/*',route=>{
    const full=route.request().url(),file=full.startsWith(site)?new URL(full).pathname.slice(1)||'index.html':'';
-   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','post.css','paper.css','touch.css','hands/lens.js'].includes(file))return route.fulfill({path:resolve(file)});
+   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','post.css','paper.css','touch.css','garden.css','hands/lens.js'].includes(file))return route.fulfill({path:resolve(file)});
    issues.push(full);return route.abort();
  });
  else await p.context().setOffline(true);
@@ -146,5 +146,25 @@ async function small(){
  await p.context().close();
  console.log('PASS narrow screens');
 }
-try{await onDisk();await onSite();await small();assert.deepEqual(issues,[])}
+async function rotatedStudio(){
+ const p=await pageFor(390,844);
+ await click(p,'customize');
+ for(const [width,height] of [[320,568],[360,640],[390,844],[568,320],[844,390]]){
+  await p.setViewportSize({width,height});
+  for(const tab of [0,2,3]){
+   await p.click('[data-part="'+tab+'"]');
+   const fits=await p.evaluate(()=>{
+    const card=document.getElementById('studio'),frame=card.getBoundingClientRect();
+    return card.scrollWidth<=card.clientWidth+1&&['portrait','applyLook','parts'].every(id=>{
+     const b=document.getElementById(id).getBoundingClientRect();
+     return b.top>=frame.top&&b.bottom<=frame.bottom&&b.left>=frame.left&&b.right<=frame.right;
+    });
+   });
+   assert.ok(fits,'Preview and actions must stay visible at '+width+' x '+height+', tab '+tab);
+  }
+ }
+ await p.context().close();
+ console.log('PASS studio preview and actions after rotating the viewport');
+}
+try{await onDisk();await onSite();await small();await rotatedStudio();assert.deepEqual(issues,[])}
 finally{if(issues.length)console.log(issues);await browser.close()}

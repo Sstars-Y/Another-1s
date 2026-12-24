@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091625"><title>第 61 秒 · 一份可以走进去的圣诞礼物</title>
 <meta name="description" content="把回忆和照片藏进一座雪中的小镇，做成一份能走进去、能回信的圣诞礼物。">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="immersive.css"><link rel="stylesheet" href="story.css"><link rel="stylesheet" href="keepsake.css"><link rel="stylesheet" href="director.css"><link rel="stylesheet" href="unveil.css"><link rel="stylesheet" href="post.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="touch.css"></head>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="immersive.css"><link rel="stylesheet" href="story.css"><link rel="stylesheet" href="keepsake.css"><link rel="stylesheet" href="director.css"><link rel="stylesheet" href="unveil.css"><link rel="stylesheet" href="post.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="touch.css"><link rel="stylesheet" href="garden.css"></head>
 <body data-phase="home">
 <section id="unavailable" hidden role="alert">
  <div class="kicker">THE 61ST SECOND</div>
@@ -65,6 +65,11 @@
  <canvas id="echoInk" width="530" height="460" role="img" aria-label="两人共同画完的心"></canvas>
  <p id="echoCaption"></p><button class="plain" id="echoAgain">再看一次</button>
 </div>
+<div id="streetTools" hidden>
+ <button class="plain" id="readSnow" hidden>雪地的字</button>
+ <div><button class="plain" id="allowShake" aria-pressed="false" hidden>摇一摇</button>
+ <button class="circle" id="snowFall" title="再下一场雪" aria-label="再下一场雪"><svg><use href="#flake"/></svg></button></div>
+</div>
 <div id="controls" hidden>
   <div id="chapterNav" hidden>
    <button id="chapterBack" class="plain">上一幕</button>
@@ -115,7 +120,7 @@
    <button type="button" id="scenePreview" aria-label="预览人物与风景"><span id="designCaption"></span></button>
    <button type="button" id="touchEntry" class="plain"><svg><use href="#hand"/></svg><span>留一点指尖的光</span></button>
    <details id="details">
-    <summary>布置小镇 <span>人物、照片与邀请</span></summary>
+    <summary>布置小镇 <span>人物、雪地和照片</span></summary>
     <div class="createTools">
      <button type="button" id="dress" class="capsule">人物与风景</button>
      <button type="button" id="hideNotes" class="capsule">藏回忆</button>
@@ -191,16 +196,41 @@
 <p>手对着镜头，捏合拇指和食指就能开始。</p>
 <p>画面只在本机识别，不上传、不保存。点右上角的手掌可随时关闭。</p>
 <button class="primary" id="enable">启用摄像头</button></dialog>
+<dialog id="snowLetter" aria-labelledby="snowTitle">
+ <button class="close circle" aria-label="回到小镇"><svg><use href="#x"/></svg></button>
+ <h2 id="snowTitle">写在雪地里</h2>
+ <canvas id="readSnowSheet" width="960" height="360" role="img" aria-label="雪地上的手写笔迹"></canvas>
+</dialog>
 <dialog id="studio" aria-labelledby="studioTitle">
  <button class="close circle" aria-label="取消"><svg><use href="#x"/></svg></button>
  <h2 id="studioTitle">故事里的我们</h2>
  <div class="fitting">
-  <div id="portrait" aria-label="两个人偶的三维预览"></div>
+  <div class="modelStage">
+   <div id="portrait" aria-label="小镇三维预览，点人偶换装，拖动空白处转动视角">
+    <div id="locations" hidden><span data-meet="tree">树下</span><span data-meet="lamp">路灯</span><span data-meet="bridge">雪桥</span></div>
+    <div id="plots" hidden></div><span id="dragDoll" hidden></span>
+    <span id="snowBoundary" hidden></span><span id="dropTree" hidden>挂在树上</span>
+   </div>
+   <p id="studioHint" role="status"></p>
+  </div>
   <div class="options">
    <div id="parts" class="segment" role="group" aria-label="自定义">
-    <button data-part="0">左边的人</button><button data-part="1">右边的人</button><button data-part="2">世界</button>
+    <button data-part="0">左边的人</button><button data-part="1">右边的人</button><button data-part="2">风景</button><button data-part="3">布置</button>
    </div>
    <div id="outfit"></div><div id="setting" hidden></div>
+   <section id="garden" hidden>
+    <div id="toyChoices" role="group" aria-label="雪地摆件"></div>
+    <div id="decorateTools">
+     <input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/heic" id="hangFile" hidden>
+     <div id="treePhoto"><button id="hangPhoto" class="plain">在树上挂照片</button><button id="unhang" class="plain" hidden>取下</button></div>
+     <button id="writeSnow" class="plain">在雪地写字</button>
+    </div>
+    <div id="penTools" hidden>
+     <button id="returnSnow" class="plain">写好了</button>
+     <button id="clearSnow" class="plain">抹平雪地</button>
+    </div>
+    <div class="gardenHistory"><button id="layoutUndo" class="plain">撤销</button><button id="layoutRedo" class="plain">重做</button><button id="layoutRevert" class="plain">恢复原布置</button></div>
+   </section>
    <div class="finish"><button class="plain" id="restore">恢复默认</button><button class="primary" id="applyLook">就这样</button></div>
   </div>
  </div>

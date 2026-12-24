@@ -87,7 +87,9 @@ try {
   page.setDefaultTimeout(5000);
   await page.setContent('<!doctype html><meta name="viewport" content="width=device-width"><style>' +
     read('style.css') + read('director.css') + '</style>');
-  await page.evaluate(fixture, 'data:text/javascript;base64,' + read('src/director.js').toString('base64'));
+  const layout='data:text/javascript;base64,'+read('src/layout.js').toString('base64');
+  const source=read('src/director.js').toString().replace("'./layout.js'",JSON.stringify(layout));
+  await page.evaluate(fixture, 'data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   for (const [width,height] of [[320,564],[390,780],[1200,760]]) {
     await page.setViewportSize({width,height});
     const overflow = await page.locator('#director').evaluate(d => d.scrollWidth - d.clientWidth);
@@ -142,6 +144,7 @@ try {
   assert.doesNotMatch(shared,/private-|name-to|name-from|mock-local-test/);
   for (const reply of [
     '{"sky":"aurora","__proto__":{"name":2}}','{"snow":"none"}','{"looks":[{},{"hair":"red"}]}',
+    '{"pieces":{"6":"fir"}}','{"pieces":{"0":"image"}}','{"pieces":{"0":"box","__proto__":"fir"}}','{"snowInk":[]}',
     '{"note":"mock-local-test"}',JSON.stringify({note:'雪'.repeat(49)}),'bad JSON','x'.repeat(262145)
   ]) {
     await send('拒绝非法修改',reply);

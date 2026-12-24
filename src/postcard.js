@@ -1,3 +1,5 @@
+import {drawSnow} from './layout.js';
+import {drawAnswer} from './answer.js';
 // Render the gift locally. The caller owns the returned canvas and its export.
 const ink = '#fff1d4', gold = '#efcc8a';
 const roman = 'Georgia, "Times New Roman", serif';
@@ -127,7 +129,7 @@ function message(c,line,to,from) {
   if(from)name('From',from,y+(rows.length-1)*leading+foot);
 }
 
-function medallion(c,motif,scarf,y) {
+function medallion(c,motif,scarf,y,autograph) {
   c.save();
   c.translate(600,y);
   const accent=/^#[\da-f]{6}$/i.test(scarf)?scarf:'#efaf61';
@@ -167,9 +169,15 @@ function medallion(c,motif,scarf,y) {
     circle(c,Math.sin(a)*63.5,Math.cos(a)*63.5,1.1,gold);
   }
   c.save();
-  if(motif==='umbrella')c.rotate(-.22);
-  c.scale(1.13,1.13);
-  stroke(c,Object.prototype.hasOwnProperty.call(icons,motif)?icons[motif]:icons.star,'#ffdea0',2.6);
+  if(autograph?.left?.length){
+    const seal=document.createElement('canvas');seal.width=420;seal.height=365;
+    drawAnswer(seal,autograph);
+    c.drawImage(seal,-53,-46,106,92);
+  }else{
+    if(motif==='umbrella')c.rotate(-.22);
+    c.scale(1.13,1.13);
+    stroke(c,Object.prototype.hasOwnProperty.call(icons,motif)?icons[motif]:icons.star,'#ffdea0',2.6);
+  }
   c.restore();
   c.restore();
 }
@@ -213,7 +221,25 @@ function timedLabel(c,text,y,size,family,color,space,maxWidth) {
   return Math.ceil((Math.min(width,maxWidth)+space)/2);
 }
 
-export function postcard({to='',from='',note='',line='',motif='star',scarf,scene,duration=''}={}) {
+function mementos(c,village,paths){
+  if(village){
+    c.save();c.translate(977,980);c.rotate(.067);
+    c.shadowColor='#0112219e';c.shadowBlur=17;c.shadowOffsetY=7;
+    c.fillStyle='#fcebc7';c.fillRect(-136,-125,272,260);
+    c.shadowColor='transparent';c.drawImage(village,-125,-115,250,222);
+    stroke(c,'M-115 120H-19 M19 120H115','#b88a54',1.4);
+    spark(c,0,120,8,'#b88a54');c.restore();
+  }
+  if(paths?.length){
+    c.save();c.translate(224,1032);c.rotate(-.052);
+    c.shadowColor='#0112218f';c.shadowBlur=15;
+    c.fillStyle='#0c2842ed';c.fillRect(-145,-59,290,118);
+    c.shadowColor='transparent';c.lineWidth=2;c.strokeStyle='#f4ce8f';c.strokeRect(-139,-53,278,106);
+    c.translate(-135,-50);drawSnow(c,paths,270,100,true);
+    c.restore();
+  }
+}
+export function postcard({to='',from='',note='',line='',motif='star',scarf,scene,duration='',snowInk,autograph,village}={}) {
   const elapsed=String(duration||'').trim();
   const canvas=document.createElement('canvas');
   canvas.width=1200; canvas.height=1650;
@@ -234,7 +260,8 @@ export function postcard({to='',from='',note='',line='',motif='star',scarf,scene
   c.fillRect(0,1112,1200,538);
   stroke(c,'M45 1112 H371 M829 1112 H1155','#e6bd7b',2);
   stroke(c,'M45 1121 H333 M867 1121 H1155','#bb8f56',1);
-  medallion(c,motif,scarf,1112);
+  mementos(c,village,snowInk);
+  medallion(c,motif,scarf,1112,autograph);
   frame(c);
 
   c.save();

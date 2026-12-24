@@ -1,3 +1,4 @@
+import {garden,footprints} from './garden.js';
 import * as T from 'three';
 import {cottage} from './village.js';
 import {memento} from './memento.js';
@@ -236,6 +237,7 @@ export function village(scene){
   const a=tau*i/90;box(road,wood,2.333*sin(a),.011,2.333*cos(a),.056,.021,.235).rotation.y=a
  }
  for(const r of [2.26,2.4])ring(road,brass,0,.029,0,r,.015,160);
+ const patch=garden(root,treeBase);
  const engine=bake(train());at(root,engine,0,0,0);engine.scale.setScalar(.76);
  shine(engine,.475,.325,0,.5,0xffc24b,.95);
  let place='tree';
@@ -333,10 +335,13 @@ export function village(scene){
  wire(vow,pure(0xffdd95),ribbon,.004,94);
  for(let i=0;i<64;i+=4)shine(vow,...ribbon[i],.038,0xff7845,.78);
  shine(vow,0,0,0,.247,0xff6b4d,.55);
+ const soles=footprints(stage,deck,grade);
  let arrived=0,held=0,gesture='heart';
- function posePair(arrive,hug,mode,shot){
+ function posePair(arrive,hug,mode,shot,t=0){
   arrived=arrive;held=hug;gesture=mode;
   const k=ease(arrive),wrap=mode==='hug'?hug:0,together=mix(.167,.129,wrap);
+  const spacing=patch.front?.552:.805;
+  soles(shot?0:k,place,spacing);
   vow.visible=mode==='heart'&&hug>.15;
   if(vow.visible)vow.scale.setScalar(ease((hug-.15)/.72));
   const bridge=place==='bridge';
@@ -363,12 +368,12 @@ export function village(scene){
   for(const {actor,shadowObj,side} of crew){
    // The station sign sits directly in front of the left figure on the rail close-up.
    actor.visible=shadowObj.visible=shot!=='rail';
-   const x=side*mix(.805,together,k),z=(place==='tree'?-.07:place==='lamp'?.06:0)*(1-k);
+   const x=side*mix(spacing,together,k),z=(place==='tree'?-.07:place==='lamp'?.06:0)*(1-k);
    const y=bridge?deck(x):0;
    actor.position.set(x,y+.007+sin(arrive*31)**2*.021*(1-k),z);
    shadowObj.position.set(x,y+.011,z);
    shadowObj.rotation.set(-tau/4,0,bridge?grade(x):0,'ZXY');
-   actor.rotation.y=-side*mix(.48,mix(.16,1.,wrap),k);embrace(actor,hug,mode);
+   actor.rotation.y=-side*mix(.48,mix(.16,1.,wrap),k);embrace(actor,hug,mode,t,arrive);
   }
   railLight.intensity=(place==='lamp'?.16:.28)+.34*k;
  }
@@ -406,12 +411,13 @@ export function village(scene){
   for(const [id,robin] of robins)robin.visible=shot==='window'&&id===site;
   engine.visible=shot==='rail'||!(inset>.83&&(arrive>.005||shot&&shot!=='wide')&&cos(a)>.48);
   engine.position.set(2.33*sin(a),.043,2.33*cos(a));engine.rotation.y=a;
+  engine.userData.glow(t,awake*ease(morning.value));
   for(let i=0;i<steam.length;i++){
    steam[i].visible=engine.visible;let f=(i/steam.length+t*.66)%1;
    steam[i].position.copy(engine.position);steam[i].position.x+=cos(a)*(.221-.35*f);steam[i].position.z+=-sin(a)*(.221-.35*f);
    steam[i].position.y=.47+.6*f;steam[i].scale.setScalar(.15+.56*f);steam[i].material.opacity=.21*(1-f);
   }
-  posePair(arrive,hug,mode,shot);
+  posePair(arrive,hug,mode,shot,(clock>0&&clock<1)||frame.still?0:t);
   tower.userData.setTime(clock);
   sun.intensity=.8+.66*wind;
  }
@@ -455,6 +461,7 @@ export function village(scene){
    if(lamp)railLight.position.set(-.365,.94,.043);
    else railLight.position.set(0,1.33,.18);
   }
+  patch.surface(place);
   for(const [i,member] of crew.entries()){
    const look=looks?.[i];
    const key=look?[look.coat,look.scarf,look.hair,look.style,look.hat].join('|'):'';
@@ -478,6 +485,6 @@ export function village(scene){
    update(frame||{snowTime:2,turn:0,wind:0,arrive:0,hug:0,mode:'heart',inset:0,clock:0,dim:0});
   };
  }
- return {root,update,posts,crew,dialCenter,memento:changeMotif,configure,environment,landmarks,saveView,
+ return {root,update,posts,crew,dialCenter,layout:(options,drawing)=>{const pending=patch.apply(options,drawing);patch.surface(place);return pending},memento:changeMotif,configure,environment,landmarks,saveView,
   get meeting(){return {...meetings[place]}},get site(){return site},get place(){return place}};
 }

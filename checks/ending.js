@@ -42,8 +42,10 @@ try{
  await p.tap('#storyUndo');await p.tap('#storyApply');await p.tap('#testStory');await p.tap('#quickOpen');
  await p.waitForSelector('#chapterCaption');
  assert.equal(await p.innerText('#chapterText'),'自己写的第一句。');
- await p.tap('#advance');await p.waitForTimeout(650);
- assert.equal(await p.isHidden('#dissolve'),true);
+ await p.tap('#advance');
+ await p.locator('#chapterIndex').filter({hasText:'02 / 03'}).waitFor();
+ await p.locator('#dissolve').waitFor({state:'hidden',timeout:6000});
+ assert.equal(await p.locator('#dissolve').evaluate(canvas=>canvas.hidden),true);
  await p.tap('#reset');await p.tap('#personal');
  assert.equal(await p.inputValue('#note'),'我也知道那条近路。');
  assert.deepEqual(errors,[]);

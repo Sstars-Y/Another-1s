@@ -30,7 +30,8 @@ function compact(points) {
   return result;
 }
 
-async function compress(file) {
+export async function compress(file) {
+  if(!file||file.type==='image/svg+xml')throw Error('Invalid photo');
   const src=URL.createObjectURL(file), image=new Image();
   try {
     image.src=src;
