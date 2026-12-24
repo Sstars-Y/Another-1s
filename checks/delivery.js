@@ -21,6 +21,7 @@ async function tab(viewport={width:1152,height:720}){
 async function gift(page,data,id){
  await page.locator('#personal').click();
  for(const [key,value] of Object.entries(data))await page.locator('#'+key).fill(value);
+ await page.click('#direct summary');
  const [dl]=await Promise.all([page.waitForEvent('download',{timeout:7500}),page.locator('#giftFile').click()]);
  const path=join(tmp,id+'.html');
  await dl.saveAs(path);
@@ -70,7 +71,7 @@ try{
  await hosted.route('**/*',route=>{
    const url=route.request().url();
    const name=url.startsWith(origin)?new URL(url).pathname.slice(1)||'index.html':'';
-   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','hands/lens.js'].includes(name))
+   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','post.css','paper.css','hands/lens.js'].includes(name))
     return route.fulfill({path:resolve(name)});
    logs.push(url);return route.abort();
  });
@@ -78,6 +79,7 @@ try{
  await hosted.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}));
  await hosted.goto(origin);
  await hosted.locator('#personal').click();
+ await hosted.click('#direct summary');
  const links=[];
  for(const recipient of ['小冬','小雪']){
    await hosted.locator('#to').fill(recipient);

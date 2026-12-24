@@ -23,7 +23,7 @@ async function pageFor(width,height,url=launch,online=false){
  p.setDefaultTimeout(9000);
  if(online)await p.route('**/*',route=>{
    const full=route.request().url(),file=full.startsWith(site)?new URL(full).pathname.slice(1)||'index.html':'';
-   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','hands/lens.js'].includes(file))return route.fulfill({path:resolve(file)});
+   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','post.css','paper.css','hands/lens.js'].includes(file))return route.fulfill({path:resolve(file)});
    issues.push(full);return route.abort();
  });
  else await p.context().setOffline(true);
@@ -139,7 +139,9 @@ async function small(){
  for(const id of ['studio','sharing','journeys']){
   if(id!=='studio')await click(p,id==='sharing'?'share':'explore');
   assert.ok(await p.locator('#'+id).evaluate(d=>d.scrollWidth<=d.clientWidth+1),id+' overflow');
-  await p.locator('#'+id+' .close').click();
+  if(id==='studio'){
+   await p.click('[data-key=hat][data-value=beret]');await p.click('#applyLook');
+  }else await p.locator('#'+id+' .close').click();
  }
  await p.context().close();
  console.log('PASS narrow screens');

@@ -8,7 +8,7 @@ import sys
 root = Path(__file__).resolve().parent
 out = root / 'release'
 out.mkdir(exist_ok=True)
-release = ['index.html', 'preview.mjs', '启动本机预览.cmd', 'style.css', 'immersive.css', 'director.css', 'keepsake.css', 'unveil.css', 'story.css', 'winter.js', 'THREE-LICENSE.txt', 'README.md',
+release = ['index.html', 'preview.mjs', '启动本机预览.cmd', 'style.css', 'immersive.css', 'director.css', 'keepsake.css', 'unveil.css', 'post.css', 'paper.css', 'story.css', 'winter.js', 'THREE-LICENSE.txt', 'README.md',
            'hands/lens.js', 'hands/hand-worker-bundle.js', 'hands/NOTICE.txt',
            'hands/LICENSE-MEDIAPIPE.txt']
 preview = 'docs/preview.jpg'
@@ -16,7 +16,7 @@ preview = 'docs/preview.jpg'
 release.append(preview)
 source = release + ['package.json', 'package-lock.json', 'build.js', 'pack.py',
                     '.gitattributes', '.gitignore', 'hands-source/.gitignore',
-                    '.github/workflows/release.yml', 'RELEASE.md']
+                    '.github/workflows/release.yml', 'RELEASE.md', 'server/parcel.mjs', 'server/README.md']
 source.extend(p.relative_to(root).as_posix() for folder in ['src', 'checks']
               for p in sorted((root / folder).glob('*.js')))
 source.extend('hands-source/' + p for p in [

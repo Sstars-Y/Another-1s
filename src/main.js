@@ -1,3 +1,6 @@
+import {paper} from './paper.js';
+import {receiveBox} from './post-office.js';
+import {encodeGift} from './gift-codec.js';
 import {winter} from './scene.js';
 import {frost} from './frost.js';
 import {galaxy} from './galaxy.js';
@@ -13,13 +16,18 @@ import {sin,cos,tau,ease,clamp,mix} from './craft.js';
 const $=id=>document.getElementById(id), show=(id,v)=>$(id).hidden=!v;
 const text=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str};
 const body=document.body,stage=$('stage'),handButton=$('hands');
-let failed=false;
+let failed=false,latest=readGift(),loadNew;
+if(!body.dataset.gift)window.addEventListener('hashchange',event=>{
+ const prev=new URL(event.oldURL).hash,now=new URL(event.newURL).hash;
+ if(prev!==now&&[prev,now].some(v=>/^#(?:winter|parcel)=/.test(v)))location.reload();
+});
 function unavailable(reason){
  failed=true;window.HandLens?.stop();
  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
  body.dataset.phase='unavailable';show('unavailable',true);
  if(reason)text('reason',reason);
  $('retry').onclick=()=>location.reload();
+ paper(latest,reason);
 }
 for(const id of ['world','galaxy'])$(id).addEventListener('webglcontextlost',()=>unavailable('图形设备暂时中断了。请关闭占用显卡的其他页面，再重新打开小镇。'));
 function start(){
@@ -46,11 +54,8 @@ let width,height,density,stars=null,tipTimer,opened=false,cam=false,cameraVersio
 let pointer=null,path=[],wrist=null,orbit=0,trailPulse=0,swipeAt=-1,handGap=0,seen=new Set();
 let plantedAt=-10,approach=null,gripTime=0;
 const durations={clock:5.65,reply:4.3,bloom:7.1,fire:7.4,return:6.25};
-const received=readGift();
-if(!body.dataset.gift)window.addEventListener('hashchange',event=>{
- const prev=new URL(event.oldURL).hash,now=new URL(event.newURL).hash;
- if(prev!==now&&(prev.startsWith('#winter=')||now.startsWith('#winter=')))location.reload();
-});
+const received=latest;
+let source=received?encodeGift(received.info,received.custom.looks?received.custom:styled(received.custom,blankDesign())):'';
 let info=received?.info||{to:'',from:'',memory:'',note:''},base=received?.custom||imagine(info);
 let design=blankDesign(),extra=extrasFrom(base);
 if(base.looks)for(const k of Object.keys(design))design[k]=base[k]??design[k];
@@ -147,6 +152,7 @@ function sync(){
   if(heldBy===null||heldBy==='hand')grip.lastElementChild.textContent=cam?'张开双手，迎接圣诞':'按住，松手时过零点';
  }
  if(phase==='meet')text('meetPrompt',({hug:'想抱抱你，可以吗？',wish:'愿望许好了。你呢？',question:custom.line,heart:'多出来的这一秒，想怎么过？'})[extra.invite]);
+ show('quickOpen',!film&&['gift','wind','enter'].includes(phase));
  show('reset',!outer&&!film);show('hands',!film&&!end&&!!window.HandLens);
  show('snowclock',phase==='clock');show('reel',film);
  body.classList.toggle('film',film);
@@ -281,6 +287,11 @@ grip.onclick=e=>{if(e.detail===0)finishSecond()};
 $('thaw').onclick=finishSecond;
 $('linger').onclick=()=>{exploring=true;setPhase('street')};
 $('wind').onclick=()=>setPhase('gift');
+$('quickOpen').onclick=()=>{
+ if(film||!['gift','wind','enter'].includes(phase))return;
+ s.focus=1;s.wind=1;s.inset=1;
+ setPhase(!chapters().length&&!hasLetters()?'clock':'street');
+};
 $('advance').onclick=shortcut;
 $('chapterBack').onclick=()=>{
  if(chapter>0&&!film&&!visiting){changeChapter(chapter-1);sync()}
@@ -309,14 +320,14 @@ function makeCard({info,custom}){
  }finally{if(phase==='home')scene.engrave('')}
 }
 const creator=workshop(scene,{
- current:()=>({design,base,info,custom,extra,inbox,authored:opened,line:closingLine()}),
+ current:()=>({design,base,info,custom,extra,source,inbox,authored:opened,line:closingLine()}),
  commit:data=>{
   design=data.design;
   if(data.info){
    info=data.info;base=data.base;extra=data.extra;inbox=inbox&&!data.reply;opened=true;
    setPhase('home');
   }
-  applyDesign();sync();step(0);
+  applyDesign();if(opened)latest={info,custom};sync();step(0);
  },
  restore:()=>{if(!failed){applyDesign();resize();step(0)}},
  preview:()=>setPhase('gift')
@@ -329,10 +340,13 @@ $('importFile').onchange=async e=>{
  const next=await loadGiftFile(file).catch(()=>null);
  if(!next){tip('请选择《第61秒》导出的互动礼物 HTML 文件。');return}
  if(phase!=='home'||opened||dialogOpen())return;
- info=next.info;base=next.custom;design=blankDesign();
+ loadNew(next);
+};
+loadNew=next=>{
+ latest=next;info=next.info;base=next.custom;design=blankDesign();
  if(base.looks)for(const k of Object.keys(design))design[k]=base[k]??design[k];
  extra=extrasFrom(base);opened=true;inbox=true;
- applyDesign();setPhase('home');step(0);
+ applyDesign();source=encodeGift(info,custom);setPhase('home');step(0);
 };
 const menu=$('journeys');
 const travel=scene.journeys(message=>{
@@ -653,3 +667,7 @@ document.addEventListener('visibilitychange',()=>{last=performance.now();if(docu
 resize();sync();step(0);last=performance.now();requestAnimationFrame(tick);
 }
 start();
+receiveBox(gift=>{
+ if(failed){latest=gift;paper(gift)}
+ else loadNew(gift);
+});

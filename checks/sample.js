@@ -56,7 +56,7 @@ async function write() {
   const click = selector => page.locator(selector).click();
   await click('#personal');
   for (const [id,value] of Object.entries(letter)) await page.locator('#'+id).fill(value);
-  await click('#dress');
+  await click('#details summary');await click('#dress');
   await click('[data-key=style][data-value=long]');
   await click('[data-key=hat][data-value=beret]');
   await click('[data-part="1"]');

@@ -14,7 +14,7 @@ try{
  await page.goto(pathToFileURL(process.cwd()+'/index.html').href);
  await wait('home');await click('personal');
  for(const [key,content] of Object.entries({to:'阿冬',from:'小雪',memory:'大学时，我们喜欢在图书馆前等彼此。蓝色围巾。',note:'后来，图书馆门口下了一场很大的雪。这一次，你我都没有迟到。'}))await page.locator('#'+key).fill(content);
- await click('inkEntry');await click('ks-sample');await click('ks-save');await page.locator('[data-invite=wish]').click();await click('testStory');
+ await page.click('#details summary');await click('inkEntry');await click('ks-sample');await click('ks-save');await page.locator('[data-invite=wish]').click();await click('testStory');
  await wait('gift');await page.waitForTimeout(1300);await shot('gift');
  await page.mouse.move(530,330);await page.mouse.down();await page.mouse.move(820,330,{steps:7});await page.mouse.up();
  await wait('wind');await click('advance');await wait('enter');await shot('entry');await click('advance');

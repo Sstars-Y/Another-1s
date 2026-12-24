@@ -45,7 +45,7 @@ try{
  await snap(p,'home');
  await act('personal');
  await p.fill('#to','收信人');await p.fill('#from','署名');await p.fill('#memory',memory);await p.fill('#note',parchment);
- await act('dress');await p.click('[data-part="1"]');
+ await p.click('#details summary');await act('dress');await p.click('[data-part="1"]');
  await p.locator('.samples.scarf input').fill('#861c3c');
  await act('applyLook');await p.waitForSelector('#stage #world');
  await snap(p,'desk');
@@ -85,6 +85,7 @@ try{
  await act('storyClear');await p.locator('#arrange').filter({hasText:'写成三幕'}).waitFor();
  assert.match(await p.textContent('#arrange'),/写成三幕/);
  await act('undoStory');assert.match(await p.textContent('#arrange'),/3 幕/);
+ await p.click('#direct summary');
  const [dl]=await Promise.all([p.waitForEvent('download'),act('giftFile')]);
  await dl.saveAs(path);
  const html=await readFile(path,'utf8'),data=decodeGift(html.match(/data-gift="([\w-]+)"/)[1]);

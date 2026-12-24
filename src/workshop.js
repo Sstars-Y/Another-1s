@@ -1,3 +1,4 @@
+import {drafts} from './drafts.js';
 import {storyboard} from './storyboard.js';
 import {imagine} from './wish.js';
 import {studio,styled} from './studio.js';
@@ -17,6 +18,7 @@ export function extrasFrom(custom={}){
 }
 export function workshop(scene,{current,commit,restore,preview}){
  const modal=$('letter'),form=$('wishes');
+ let source='',writing=false;
  let design,extra,chosen=false,undo=null,reply=false,painting=0,session=0,seed;
  const draft=()=>Object.fromEntries(fields.map(k=>[k,$(k).value.trim()]));
  function draftGift(){
@@ -24,6 +26,11 @@ export function workshop(scene,{current,commit,restore,preview}){
   const base=seed&&info.note===seed.line&&!info.memory?seed:imagine(info);
   return {info,custom:{...styled(base,design),...extra}};
  }
+ const local=drafts(()=>({...draftGift(),values:Object.fromEntries(fields.map(k=>[k,$(k).value])),design,chosen}),saved=>{
+  writing=false;design=saved.design;extra=extrasFrom(saved.base);seed=saved.base;chosen=saved.chosen;undo=null;
+  for(const k of fields)$(k).value=saved.values[k];
+  refresh();writing=true;
+ });
  function clear(){
   $('delivery').textContent='';$('copyField').hidden=true;$('copyField').value='';
  }
@@ -37,6 +44,10 @@ export function workshop(scene,{current,commit,restore,preview}){
   $('scenePreview').prepend(canvas);
  }
  function refresh(){
+  if(writing)local.change();
+  const prior=extra.history.at(-1);
+  $('pastLetter').hidden=!prior;
+  $('pastLetter').textContent=prior?(prior.from||'上一封信')+' · '+prior.line:'';
   clear();
   $('arrange').querySelector('span').textContent=extra.chapters.length?'编辑故事 · '+extra.chapters.length+' 幕':'把回忆写成三幕';
   $('undoStory').hidden=!undo;
@@ -55,6 +66,8 @@ export function workshop(scene,{current,commit,restore,preview}){
  }
  function open(back=false){
   const data=current();
+  writing=false;
+  $('direct').open=$('details').open=false;
   undo=null;chosen=!back&&(data.inbox||data.authored);reply=back;seed=data.base;
   design=structuredClone(data.design);
   extra=structuredClone(data.extra);
@@ -69,11 +82,10 @@ export function workshop(scene,{current,commit,restore,preview}){
   }
   $('letterTitle').textContent=reply?'在这场雪里回信':'给谁寄这场雪？';
   $('seal').querySelector('span').textContent=reply?'封好回信':'做好了，去分享';
-  $('pastLetter').hidden=!extra.history.length;
-  const prior=extra.history.at(-1);
-  $('pastLetter').textContent=prior?(prior.from||'上一封信')+' · '+prior.line:'';
   for(const k of fields)$(k).value=values[k];
-  modal.showModal();modal.scrollTop=0;refresh();
+  source=data.source||'';
+  local.begin(source,reply);
+  modal.showModal();modal.scrollTop=0;writing=false;refresh();writing=true;
  }
  const editor=director({
   get:()=>({info:draft(),design}),
@@ -118,12 +130,14 @@ export function workshop(scene,{current,commit,restore,preview}){
  $('dress').onclick=$('scenePreview').onclick=()=>$('customize').click();
  for(const b of $('invites').children)b.onclick=()=>{chosen=true;extra.invite=b.dataset.invite;refresh()};
  form.addEventListener('input',e=>{
+  if(fields.includes(e.target.id))local.change();
   clear();
   if(e.target.id==='note')$('note').setCustomValidity($('note').required&&!$('note').value.trim()?'请留一句话。':'');
   if(e.target.id==='memory'||e.target.id==='note'){clearTimeout(painting);painting=setTimeout(repaint,400)}
  });
  const finish=how=>{
   if(!modal.open||!form.reportValidity()||document.querySelector('dialog[open]:not(#letter)'))return;
+  local.flush();
   const data=draftGift();
   commit({...data,design,extra,reply,base:imagine(data.info)});
   modal.close();
@@ -139,7 +153,7 @@ export function workshop(scene,{current,commit,restore,preview}){
  };
  $('testStory').onclick=()=>finish('test');
  modal.addEventListener('close',()=>{
-  session++;clearTimeout(painting);form.classList.remove('sealed');
+  writing=false;session++;clearTimeout(painting);form.classList.remove('sealed');
   $('scenePreview').querySelector('canvas')?.remove();
   restore();
  });

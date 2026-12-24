@@ -56,7 +56,7 @@ try{
  await shot('home');await click('#personal');
  await fill('to','冬冬');await fill('from','小雪');
  await fill('memory','PRIVATE-memory');await fill('note','约定好了，明年一起看海。');
- await click('#ask');
+ await click('#details summary');await click('#ask');
  await fill('aiBase','https://model.test/v1');await fill('aiModel','sample');
  await fill('aiKey','PRIVATE-key');await fill('aiPrompt','灯塔前看极光');
  await click('#aiSend');await p.locator('#aiStatus').filter({hasText:'已应用'}).waitFor();
@@ -112,7 +112,7 @@ try{
  await click('#writeBack');
  assert.equal(await p.inputValue('#to'),'小雪');assert.equal(await p.inputValue('#from'),'冬冬');
  assert.equal(await p.inputValue('#note'),'');
- await fill('note','说好了，海边见。');await click('[data-invite=hug]');
+ await fill('note','说好了，海边见。');await click('#details summary');await click('[data-invite=hug]');
  await shot('reply-editor');await click('#seal');await p.waitForSelector('#sharing[open]');
  const answer=await exportFile('answer');
  assert.deepEqual(answer.custom.history,[{from:'小雪',line:gift.custom.line}]);assert.equal(answer.custom.invite,'hug');

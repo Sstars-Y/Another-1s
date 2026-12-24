@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091625"><title>第 61 秒 · 一份可以走进去的圣诞礼物</title>
 <meta name="description" content="把回忆和照片藏进一座雪中的小镇，做成一份能走进去、能回信的圣诞礼物。">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="immersive.css"><link rel="stylesheet" href="story.css"><link rel="stylesheet" href="keepsake.css"><link rel="stylesheet" href="director.css"><link rel="stylesheet" href="unveil.css"></head>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="immersive.css"><link rel="stylesheet" href="story.css"><link rel="stylesheet" href="keepsake.css"><link rel="stylesheet" href="director.css"><link rel="stylesheet" href="unveil.css"><link rel="stylesheet" href="post.css"><link rel="stylesheet" href="paper.css"></head>
 <body data-phase="home">
 <section id="unavailable" hidden role="alert">
  <div class="kicker">THE 61ST SECOND</div>
@@ -75,6 +75,7 @@
 
 </main>
 <header><button id="reset" class="circle" aria-label="回到首页" hidden><svg><use href="#x"/></svg></button>
+<button id="quickOpen" class="plain" hidden>直接进小镇</button>
 <div id="keepsakes">
  <button id="editCopy" class="plain" hidden><svg><use href="#envelope"/></svg>编辑副本</button>
  <button id="again" class="plain" hidden><svg><use href="#restart"/></svg>回到首页</button>
@@ -87,6 +88,7 @@
 <div id="tip" role="status"></div>
 <dialog id="letter" aria-labelledby="letterTitle"><form id="wishes" autocomplete="off"><button type="button" class="close circle" aria-label="关闭"><svg><use href="#x"/></svg></button>
  <h2 id="letterTitle">给谁寄这场雪？</h2>
+ <div id="resumeBox" hidden><span>有一封没写完的信</span><button id="resumeDraft" type="button">接着写</button><button id="discardDraft" type="button">清除</button></div>
  <div class="workbench">
   <section>
    <div class="names"><label>写给<input id="to" maxlength="12" placeholder="对方的名字"></label>
@@ -96,31 +98,37 @@
     <button type="button" id="arrange"><span>把回忆写成三幕</span><svg><use href="#next"/></svg></button>
     <button type="button" id="undoStory" class="plain" hidden>撤销</button>
    </div>
-   <div class="createTools">
-    <button type="button" id="ask" class="capsule">用 AI 布置</button>
-    <button type="button" id="dress" class="capsule">人物与风景</button>
-    <button type="button" id="hideNotes" class="capsule">藏回忆</button>
-   </div>
-   <button type="button" id="scenePreview" aria-label="预览人物与风景"><span id="designCaption"></span></button>
+   <label><span id="noteLabel">想说的话</span><textarea id="note" rows="2" maxlength="48" placeholder="有句话，我留到了今天。"></textarea></label>
   </section>
   <section>
    <div id="pastLetter" hidden></div>
+   <button type="button" id="scenePreview" aria-label="预览人物与风景"><span id="designCaption"></span></button>
+   <details id="details">
+    <summary>布置小镇 <span>人物、照片与邀请</span></summary>
+    <div class="createTools">
+     <button type="button" id="dress" class="capsule">人物与风景</button>
+     <button type="button" id="hideNotes" class="capsule">藏回忆</button>
+     <button type="button" id="ask" class="capsule">用 AI 布置</button>
+    </div>
    <div class="inviteLabel">想留给对方的</div>
    <div id="invites" role="group" aria-label="留给对方的心意">
     <button type="button" data-invite="heart">半颗心</button><button type="button" data-invite="hug">拥抱</button>
     <button type="button" data-invite="wish">愿望</button><button type="button" data-invite="question">问题</button>
    </div>
    <button type="button" id="inkEntry" class="plain">亲手画下左半颗心</button>
-   <label><span id="noteLabel">想说的话</span><textarea id="note" rows="3" maxlength="48" placeholder="有句话，我留到了今天。"></textarea></label>
+   </details>
    <button id="seal" type="submit" class="primary"><svg><use href="#key"/></svg><span>做好了，去分享</span></button>
    <button id="testStory" type="button" class="plain">先看完整故事</button>
   </section>
  </div>
+ <details id="direct"><summary>直接导出</summary>
  <div id="giving">
    <button type="button" id="giftFile" class="plain"><svg><use href="#save"/></svg>下载互动礼物</button>
    <button type="button" id="giftLink" class="plain" hidden>复制礼物链接</button>
  </div>
- <small id="privacy">照片、笔迹和信件会一起寄出。刷新后草稿会清空。</small>
+ </details>
+ <div class="draftRow"><label><input id="autoDraft" type="checkbox" checked> 本机暂存</label><span id="draftStatus" role="status"></span><button id="clearDraft" type="button" hidden>清除草稿</button></div>
+ <small id="privacy">照片、笔迹和信件会一起寄出。</small>
  <output id="delivery" role="status"></output>
  <input id="copyField" readonly hidden aria-label="礼物链接">
 </form></dialog>
@@ -203,6 +211,7 @@
   <div class="rows">
    <button id="nativeShare" hidden><svg><use href="#send"/></svg><span>分享</span></button>
    <button id="saveGift"><svg><use href="#envelope"/></svg>下载互动礼物<small>HTML</small></button>
+   <button id="temporary" hidden><svg><use href="#link"/></svg>临时链接<small>自备服务</small></button>
    <button id="saveCard"><svg><use href="#save"/></svg>保存纪念卡<small>PNG</small></button>
    <button id="copyGift" hidden><svg><use href="#link"/></svg>复制礼物链接</button>
    <button id="qrGift" hidden><svg><use href="#qr"/></svg>礼物二维码</button>
@@ -210,6 +219,28 @@
  </div>
  <small id="parcelNote"></small><output id="parcelStatus" role="status"></output>
  <input id="parcelLink" readonly hidden aria-label="礼物链接">
+</dialog>
+<dialog id="postOffice" class="postBox" aria-labelledby="postTitle">
+ <button class="close circle" aria-label="关闭"><svg><use href="#x"/></svg></button>
+ <h2 id="postTitle">寄一封临时来信</h2>
+ <div id="postConfig">
+  <label>你的临时服务地址<input type="url" id="postEndpoint" placeholder="https://…" autocomplete="off" spellcheck="false"></label>
+  <p>在本机加密后上传。自建服务默认保存 24 小时，重启后提前失效。拿到完整链接或二维码的人都能读信。</p>
+  <button id="postUpload" class="primary">加密并上传礼物</button>
+ </div>
+ <div id="postDone" hidden>
+  <input id="postUrl" aria-label="临时链接" readonly>
+  <button id="postCopy" class="primary">复制临时链接</button><button id="postQr" class="plain">显示二维码</button>
+ </div>
+ <output id="postMessage" role="status"></output>
+</dialog>
+<dialog id="pickUp" class="postBox" aria-labelledby="pickTitle">
+ <button class="close circle" aria-label="关闭"><svg><use href="#x"/></svg></button>
+ <h2 id="pickTitle">一封临时来信</h2>
+ <p id="pickFrom"></p>
+ <p id="pickInfo">确认认识这个地址后再取信。礼物会在本机解密。</p>
+ <button id="retrieve" class="primary">取出礼物</button>
+ <output id="pickError" role="status"></output>
 </dialog>
 <dialog id="scan" aria-labelledby="scanTitle">
  <button class="close circle" aria-label="关闭"><svg><use href="#x"/></svg></button>

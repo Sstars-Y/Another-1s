@@ -16,7 +16,7 @@ try{
  p.on('pageerror',e=>console.log(e.message));
  await p.route('**/*',r=>r.request().url().startsWith(url)||r.request().url()===base+'/chat/completions'?r.continue():r.abort());
  await p.goto(url);
- await p.click('#personal');await p.click('#ask');await p.fill('#aiBase',base);await p.fill('#aiModel',process.argv[2]);
+ await p.click('#personal');await p.click('#details summary');await p.click('#ask');await p.fill('#aiBase',base);await p.fill('#aiModel',process.argv[2]);
  for(const prompt of ['把地点改为图书馆，晨曦，大雪，右侧人物围巾改成酒红色。','只把雪改成小雪，其他不动。']){
   await p.fill('#aiPrompt',prompt);const t=Date.now();await p.click('#aiSend');
   await p.locator('#aiStop').waitFor({state:'hidden',timeout:65000});const status=await p.textContent('#aiStatus');

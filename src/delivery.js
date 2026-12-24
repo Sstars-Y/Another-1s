@@ -1,3 +1,4 @@
+import {sendBox} from './post-office.js';
 import qrcode from 'qrcode-generator';
 import {encodeGift,decodeGift} from './gift-codec.js';
 
@@ -79,6 +80,7 @@ export function delivery({draftGift,present,makeCard,tip}){
   try{download(await png($('stamp')),'第61秒-礼物二维码.png')}
   catch{$('scan').close();warn()}
  };
+ const post=sendBox(showQR,copy);
  let ready;
  function offer(data,label){
   try{
@@ -95,7 +97,7 @@ export function delivery({draftGift,present,makeCard,tip}){
  }
  dialog.addEventListener('close',()=>{
   ready=null;native.onclick=null;
-  for(const id of ['copyGift','saveGift','saveCard','qrGift'])$(id).onclick=null;
+  for(const id of ['temporary','copyGift','saveGift','saveCard','qrGift'])$(id).onclick=null;
   $('printPreview').replaceChildren();clear();
  });
  $('share').onclick=()=>{
@@ -110,6 +112,10 @@ export function delivery({draftGift,present,makeCard,tip}){
     url?(url.length>2200?'内容较长，请复制链接或下载文件。':'拥有链接的人都可以查看和修改自己的副本。'):
     '把 HTML 文件发给对方，用浏览器打开。';
   const offered=url?offer({title,url},'分享礼物链接'):offer({title,files:[file]},'分享互动礼物');
+  $('temporary').hidden=!hosted;
+  $('temporary').onclick=()=>post(gift);
+  const preferred=offered?native:$(url?'copyGift':'saveGift');
+  for(const item of dialog.querySelectorAll('.rows button'))item.classList.toggle('preferred',item===preferred);
   $('saveGift').onclick=()=>{clear();download(file,giftName)};
   $('copyGift').onclick=()=>{clear();copy(url,status,$('parcelLink'))};
   $('qrGift').onclick=()=>{

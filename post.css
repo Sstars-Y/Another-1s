@@ -1,0 +1,56 @@
+#letter #note{min-height:69px}
+#letter #scenePreview{margin:0;height:clamp(120px,21vh,185px)}
+#letter details summary{display:flex;align-items:center;gap:10px;cursor:pointer;color:#ffdda5;min-height:44px;font-size:14px;list-style:none}
+#letter details summary::-webkit-details-marker{display:none}
+#letter details summary span{font-size:12px;color:#c1cdd6}
+#letter details summary:after{content:'＋';margin-left:auto;color:#f7dbad}
+#letter details[open] summary:after{content:'−'}
+#letter #details{margin:5px 0 12px;border-bottom:1px solid #f0ce912b}
+#letter .inviteLabel{margin-top:13px}
+#letter #inkEntry{margin-bottom:9px}
+#letter #direct{float:right;position:relative;z-index:2}
+#letter #direct summary{font-size:12px}
+#direct #giving{flex-wrap:wrap;gap:8px;margin:0;padding:3px;border:none}
+#letter #direct[open]{float:none}
+#letter #direct[open] summary{justify-content:center}
+#letter #direct[open] summary:after{margin-left:0}
+#letter .draftRow,#resumeBox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#bdd0df;font-size:12px}
+#letter .draftRow{margin-top:9px;min-height:44px;border-top:1px solid #efcd8a22}
+#letter .draftRow label{display:flex;align-items:center;gap:5px;cursor:pointer;min-height:36px;font-size:12px;margin:0}
+#letter #autoDraft{accent-color:#f2d39c;width:15px;height:15px;margin:0;padding:0}
+#letter .draftRow button,#resumeBox button{min-height:36px;color:#ffe0a9;text-decoration:underline;text-underline-offset:4px}
+#draftStatus:empty{display:none}
+#letter #privacy{clear:both;margin:1px auto 0}
+#resumeBox{padding:6px 12px;background:#f3c78010;border-radius:12px;margin:0 0 12px}
+#resumeBox span{margin-right:auto}
+#sharing .rows .preferred{background:linear-gradient(115deg,#ffeabb,#efc682);color:#32220e;padding-inline:13px;border-radius:12px;border:0;order:-1}
+#sharing .rows .preferred small,#sharing .rows .preferred svg{color:#5e401e}
+#sharing .rows{display:flex;flex-direction:column}
+.postBox{width:min(430px,94vw);text-align:center;background:linear-gradient(150deg,#1c3752,#09192c);padding:32px 24px}
+.postBox h2{font-size:23px}
+.postBox :is(label,p){font:14px/1.8 var(--body);text-align:left;color:#e0e6eb;overflow-wrap:anywhere}
+.postBox #pickFrom{color:#ffe1ae}
+.postBox input{font-size:16px}
+.postBox button:not(.close){min-height:44px;margin-top:10px}
+.postBox output{display:block;font-size:13px;color:#ffe1ae;margin-top:12px;line-height:1.6}
+.postBox output:empty{display:none}
+#postDone button{margin-inline:6px}
+@media(max-width:680px){
+ #letter #scenePreview{height:clamp(98px,18vh,154px)}
+ #letter section+section{margin-top:0}
+ #letter #details{margin-block:2px 8px}
+ #letter .draftRow{gap:8px;min-height:36px}
+ #letter #direct summary{min-height:36px}
+ #letter #direct:not([open]) summary:after{display:none}
+ #letter #privacy{font-size:11px}
+ #letter .story-entry{margin-bottom:10px}
+ #letter #pastLetter{margin:0 0 7px;font-size:14px}
+ #letter :is(input,textarea){font-size:16px}
+ #letter #note{min-height:56px}
+ #letter #memory{height:84px}
+ #letter #resumeBox{gap:8px;padding:1px 7px}
+ #sharing .parcel{gap:14px}
+ #sharing .rows button{min-height:45px}
+}
+#quickOpen{margin-right:auto;margin-left:12px;letter-spacing:.06em;min-height:42px;text-shadow:0 2px 6px #00162b}
+@media(max-width:500px){#quickOpen{font-size:12px;margin-left:7px}}
