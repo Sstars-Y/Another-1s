@@ -1,3 +1,4 @@
+import {voices} from './ending.js';
 import {composeStory} from './story-skills.js';
 import {storyIcon} from './story-icons.js';
 
@@ -18,10 +19,34 @@ const selected=(data,patch)=>data.map((v,i)=>({...patch[i],...v}));
 // This dialog edits an isolated proposal. Neither model results nor preview
 // frames can mutate the letter, its pins, or the clothes in the fitting room.
 export function storyboard(scene,editor,{get,apply,restore}){
- let source,story,index,previous,request,frame,clues,variant;
+ let source,story,index,previous,request,frame,clues,variant,voice,peeking=false,timer;
+ const tone=$('storyVoice'),peek=$('peekEnding'),stamp=$('peekTime'),subtitle=$('storySubtitle');
+ for(const [v,label] of Object.entries(voices))tone.add(new Option(label,v));
+ tone.onchange=()=>{
+  if(request||!cap.reportValidity()||!note.reportValidity()){tone.value=voice;return}
+  replace(clues,0,tone.value);
+  status('');
+ };
+ function resetPeek(){
+  clearTimeout(timer);peeking=false;stamp.hidden=true;
+  peek.setAttribute('aria-pressed','false');peek.textContent='试看第 61 秒';
+  stamp.parentElement.classList.remove('ending');
+ }
+ peek.onclick=()=>{
+  if(peeking){paint();return}
+  if(!note.reportValidity())return;
+  peeking=true;peek.textContent='回到分镜';peek.setAttribute('aria-pressed','true');
+  draw();stamp.hidden=false;stamp.textContent='23:59:59';subtitle.textContent='';
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  timer=setTimeout(()=>{
+   stamp.textContent='23:59:60';subtitle.textContent=story.note;
+   stamp.parentElement.classList.add('ending');
+  },reduced?0:950);
+ };
+
  for(const [key,[id,values]] of Object.entries(controls)){
   for(const [value,label] of Object.entries(values))$(id).add(new Option(label,value));
-  $(id).onchange=()=>{story.chapters[index][key]=$(id).value;paint()};
+  $(id).onchange=()=>{story.chapters[index][key]=$(id).value;lock(key);paint()};
  }
  function draw(){
   cancelAnimationFrame(frame);
@@ -29,7 +54,12 @@ export function storyboard(scene,editor,{get,apply,restore}){
    if(!modal.open)return;
    const custom={...source.custom};
    if(look.checked)custom.looks=custom.looks.map((v,i)=>({...v,...story.looks[i]}));
-   scene.storyFrame($('storyStill'),story.chapters[index],custom);
+   const canvas=$('storyStill');
+   if(peeking){
+    scene.environment(custom);scene.configure(custom.looks,custom.place);scene.memento(custom.motif);
+    const photo=scene.moment(),crop=photo.width*canvas.height/canvas.width;
+    canvas.getContext('2d').drawImage(photo,0,(photo.height-crop)*.32,photo.width,crop,0,0,canvas.width,canvas.height);
+   }else scene.storyFrame(canvas,story.chapters[index],custom);
   });
  }
  function caption(){
@@ -38,13 +68,21 @@ export function storyboard(scene,editor,{get,apply,restore}){
   $('storySubtitle').textContent=raw;
   cap.setCustomValidity(/[^\s\p{Default_Ignorable_Code_Point}]/u.test(raw)?'':'给这一幕留一句话吧。');
  }
- cap.oninput=caption;
+ function lock(key){
+  story.locks??={};story.locks[index]??={};story.locks[index][key]=true;
+ }
+ cap.oninput=()=>{
+  if(peeking){resetPeek();draw()}
+  caption();lock('text');
+ };
  note.oninput=()=>{
   story.note=note.value.trim();
+  if(peeking&&stamp.textContent==='23:59:60')subtitle.textContent=story.note;
   note.setCustomValidity(story.note?'':'请留一句话。');
  };
  look.onchange=draw;
  function paint(){
+  resetPeek();tone.value=voice;
   const chapter=story.chapters[index];
   for(const [key,[id]] of Object.entries(controls))$(id).value=chapter[key];
   cap.value=chapter.text;caption();
@@ -84,20 +122,24 @@ export function storyboard(scene,editor,{get,apply,restore}){
  }
  function compose(){
   const {memory,design,invite,ink}=source;
-  const next=composeStory(memory,{design,invite,ink,variant,clues});
+  const next=composeStory(memory,{design,invite,ink,variant,clues,voice});
   if(source.note)next.note=source.note;
   if(source.chosen)next.invite=source.invite;
   return next;
  }
  function snapshot(){
-  return {story,index,clues,variant,acceptLook:look.checked,acceptInvite:invite.checked};
+  return {story,index,clues,variant,voice,acceptLook:look.checked,acceptInvite:invite.checked};
  }
- function replace(nextClues,version){
+ function replace(nextClues,version,nextVoice=voice){
   previous=snapshot();
-  clues=nextClues;variant=version;
+  clues=nextClues;variant=version;voice=nextVoice;
   const next=compose();
   if(story.edited)next.note=story.note;
   next.edited=story.edited;
+  next.locks=structuredClone(story.locks||{});
+  for(const [i,fields] of Object.entries(next.locks)){
+   for(const k of Object.keys(fields))next.chapters[i][k]=story.chapters[i][k];
+  }
   story=next;index=0;
   display({acceptLook:look.parentElement.hidden||look.checked,acceptInvite:invite.parentElement.hidden||invite.checked});
  }
@@ -139,7 +181,7 @@ export function storyboard(scene,editor,{get,apply,restore}){
   const state=previous;
   if(!state)return;
   previous=snapshot();
-  ({story,index,clues,variant}=state);
+  ({story,index,clues,variant,voice}=state);
   display(state);status('');
  };
  $('storyClear').onclick=()=>{apply({chapters:[]});modal.close()};
@@ -153,12 +195,12 @@ export function storyboard(scene,editor,{get,apply,restore}){
  modal.addEventListener('cancel',cancel);
  modal.addEventListener('close',()=>{
   if(modal.open)return;
-  cancelAnimationFrame(frame);cancel();
+  cancelAnimationFrame(frame);resetPeek();cancel();
   previous=story=source=clues=null;
   restore();
  });
  return ()=>{
-  source=get();previous=clues=null;variant=index=0;
+  source=get();voice='auto';previous=clues=null;variant=index=0;
   story=compose();
   if(source.chapters.length){
    story.chapters=structuredClone(source.chapters);

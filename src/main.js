@@ -94,8 +94,21 @@ function changeScenery(from,to){
  if(from.site!==to.site||from.sky!==to.sky)scene.environment({site:to.site,sky:to.sky,snow:custom.snow});
  if(from.motif!==to.motif)scene.memento(to.motif);
 }
+const dissolve=$('dissolve');
+let fade;
+function transition(next){
+ fade?.cancel();fade=null;dissolve.hidden=true;
+ if(phase!=='street'||chapter<0||next===chapter||visiting||film||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const ratio=Math.min(1,1152/Math.max(width,height));
+ dissolve.width=Math.round(width*ratio);dissolve.height=Math.round(height*ratio);
+ dissolve.getContext('2d').drawImage($('world'),0,0,dissolve.width,dissolve.height);
+ dissolve.hidden=false;
+ fade=dissolve.animate([{opacity:1},{opacity:0}],{duration:540,easing:'ease-in-out'});
+ fade.onfinish=()=>{dissolve.hidden=true;dissolve.width=1;dissolve.height=1};
+}
 function changeChapter(next){
  if(chapter===next)return;
+ transition(next);
  const list=chapters(),current=list[next];
  changeScenery(list[chapter]||custom,current||custom);
  chapter=next;
@@ -148,7 +161,7 @@ function sync(){
  show('elapsed',phase==='stay');show('stillNote',phase==='stay');
  show('holdActions',phase==='stay');show('meetPrompt',phase==='meet');
  if(phase==='stay'){
-  text('stillNote',opened?custom.line:closingLine());
+  text('stillNote',closingLine());
   if(heldBy===null||heldBy==='hand')grip.lastElementChild.textContent=cam?'张开双手，迎接圣诞':'按住，松手时过零点';
  }
  if(phase==='meet')text('meetPrompt',({hug:'想抱抱你，可以吗？',wish:'愿望许好了。你呢？',question:custom.line,heart:'多出来的这一秒，想怎么过？'})[extra.invite]);
@@ -190,7 +203,7 @@ function sync(){
 }
 function closingLine(){
  if(opened)return custom.line;
- return {palm:'再走一圈吧。手别松。',hug:'等一下，再抱一会儿。',heart:'下次下雪，我们还在这里见。',wait:'就知道你会来。'}[s.mode];
+ return '可你还是九点五十九分就到了。';
 }
 function setPhase(next,overflow=0){
  changeChapter(-1);

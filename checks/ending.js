@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {composeStory} from '../src/story-skills.js';
+import {voices} from '../src/ending.js';
+import {chromium} from 'playwright-core';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+const library='图书馆十点关门。你每天九点五十九来接我。后来图书馆改成了通宵开放。';
+const line='可你还是九点五十九分就到了。';
+assert.equal(composeStory(library).note,line);
+assert.notEqual(composeStory('在图书馆见过一次。').note,line);
+assert.notEqual(composeStory(library+'不要提时间。').note,line);
+const themes=['给妈妈，想回家。','朋友聚会，别写成表白。','我们是异地恋。','暗恋了很久，不敢说。','图书馆认识，毕业分开，下次想一起去看海。'];
+assert.match(composeStory(themes[0]).note,/家/);
+assert.match(composeStory(themes[2]).note,/晚安/);
+assert.match(composeStory(themes[3]).note,/见到/);
+assert.match(composeStory(themes[4]).note,/书.*海/);
+for(const memory of themes)for(const voice of Object.keys(voices))for(const variant of [0,1]){
+ const story=composeStory(memory+' PRIVATE-EDITOR-ONLY',{voice,variant});
+ assert.equal(story.chapters.length,3);
+ assert.doesNotMatch(JSON.stringify(story),/PRIVATE/);
+ if(memory===themes[1])assert.doesNotMatch(story.note,/抱|牵|喜欢你/);
+}
+console.log('PASS evidence, affectionate and platonic tones, no invented times or verbatim extraction');
+const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+try{
+ const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ await p.context().setOffline(true);
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(pathToFileURL(resolve('index.html')).href);
+ await p.tap('#personal');await p.fill('#memory',library);await p.tap('#arrange');
+ assert.equal(await p.inputValue('#storyNote'),line);
+ await p.tap('#peekEnding');
+ await p.locator('#peekTime').filter({hasText:'23:59:60'}).waitFor();
+ assert.equal(await p.textContent('#storySubtitle'),line);
+ await p.waitForTimeout(1350);await p.screenshot({path:'checks/ending.jpg'});
+ await p.tap('#peekEnding');await p.fill('#storyText','自己写的第一句。');
+ await p.selectOption('#storyShot','bench');await p.fill('#storyNote','我也知道那条近路。');
+ await p.selectOption('#storyVoice','friend');await p.tap('#storyAgain');
+ assert.equal(await p.inputValue('#storyText'),'自己写的第一句。');
+ assert.equal(await p.inputValue('#storyShot'),'bench');
+ assert.equal(await p.inputValue('#storyNote'),'我也知道那条近路。');
+ await p.tap('#storyUndo');await p.tap('#storyApply');await p.tap('#testStory');await p.tap('#quickOpen');
+ await p.waitForSelector('#chapterCaption');
+ assert.equal(await p.innerText('#chapterText'),'自己写的第一句。');
+ await p.tap('#advance');await p.waitForTimeout(650);
+ assert.equal(await p.isHidden('#dissolve'),true);
+ await p.tap('#reset');await p.tap('#personal');
+ assert.equal(await p.inputValue('#note'),'我也知道那条近路。');
+ assert.deepEqual(errors,[]);
+ console.log('PASS ending preview and mobile edits, undo, transition, resume');
+}finally{await b.close()}

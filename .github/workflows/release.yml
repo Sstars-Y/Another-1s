@@ -28,6 +28,7 @@ jobs:
           node checks/codec.js
           node checks/story-codec.js
           node checks/story-skills.js
+          node checks/ending.js
           node checks/clues.js
           node checks/director.js
           node checks/parcel.js

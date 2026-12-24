@@ -217,3 +217,21 @@ body[data-phase=home]:not(.addressed) #intro{letter-spacing:.09em}
  .story-finish{position:sticky;bottom:-16px;margin:0 -12px -15px;padding:9px 12px 12px;background:#0d2138;z-index:1}
  #storyboard{scroll-padding-bottom:78px}
 }
+
+.story-tone,.story-tone label{display:flex;align-items:center;gap:9px}
+.story-tone{justify-content:space-between;margin-top:11px}
+.story-tone label{margin:0;white-space:nowrap}
+.story-tone #storyVoice{margin:0;width:auto;font-size:14px}
+#peekEnding{font-size:14px;color:#ffdda5;min-height:42px;letter-spacing:.04em}
+#peekTime{position:absolute;inset:0 0 auto;padding:5% 0 8%;background:linear-gradient(#041123cc,transparent);color:#ffecb9;font:italic clamp(23px,3.2vh,32px) Georgia;letter-spacing:.08em;text-align:center;text-shadow:0 0 8px #171626,0 1px 3px #07091d}
+.story-picture.ending #storySubtitle{background:linear-gradient(transparent,#06142b 95%);padding-top:25%}
+#dissolve{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ #stillNote:not([hidden]),.story-picture.ending #storySubtitle{animation:openLast 1.25s both}
+ @keyframes openLast{from{opacity:0;filter:blur(4px);translate:0 7px}to{opacity:1;filter:blur(0);translate:0 0}}
+}
+@media(max-width:760px){
+ .story-tone{margin:0 0 9px;gap:4px}
+ #peekEnding{font-size:13px}
+ .story-tone label{gap:5px}
+}

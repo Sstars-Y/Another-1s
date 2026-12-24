@@ -1,3 +1,4 @@
+import {voiceOf,ending} from './ending.js';
 import {localClues} from './clues.js';
 import {lines} from './lines.js';
 
@@ -56,7 +57,7 @@ function evidence(memory,clues) {
 }
 
 function relationship(memory,facts) {
-  const friendly = /室友|舍友|好友|朋友|友情|同桌|闺蜜|同学|兄弟|伙伴|发小|挚友|姐妹/.test(memory.replace(/[男女]朋友/g,'')) ||
+  const friendly = /室友|舍友|好友|朋友|友情|同桌|闺蜜|同学|兄弟|伙伴|发小|挚友|姐妹/.test(memory.replace(/[男女]朋友|小朋友/g,'')) ||
     /表白|告白|恋爱|暧昧|浪漫|情侣|爱意/.test(facts.blocked);
   const distance = /异地|远距离|两座城|分隔|分开|分别|毕业后|离别|想念|重逢|好久没见/.test(facts.past.join(' '));
   const comfort = /难过|低落|失落|失意|沮丧|压力|辛苦|疲惫|很累|安慰/.test(facts.past.join(' '));
@@ -242,13 +243,16 @@ function check(copy,frames) {
   });
 }
 
-export function composeStory(memory,{clues=null,variant=0,design={},invite='heart',ink=[]}={}) {
+export function composeStory(memory,{clues=null,variant=0,design={},invite='heart',ink=[],voice='auto'}={}) {
   const source = typeof memory==='string' ? memory.trim() : '';
   const facts = evidence(source,clues);
   const mood = relationship(source,facts);
+  const tone=voiceOf(source,facts,mood,voice);
+  mood.friendly=tone==='friend'||tone==='family';
+  mood.comfort=tone==='rest';
   const frames = plan(facts,mood,design);
   const activity = interaction(facts,mood,invite,ink);
-  const copy = captions(frames,facts,mood,activity,variant);
+  const copy = ending(frames,facts,tone,activity,captions(frames,facts,mood,activity,variant),variant);
   return {
     chapters:check(copy,frames),note:copy.note,invite:activity,
     looks:wardrobe(facts,design)

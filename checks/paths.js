@@ -227,7 +227,7 @@ async function exercise(mode) {
           await page.screenshot({path:'checks/hug.jpg',type:'jpeg',quality:94,scale:'css'});
         }
         await waitFor('return',46); await waitFor('final',45);
-        assert.equal(await page.textContent('#intro'),touch?'再走一圈吧。手别松。':'等一下，再抱一会儿。');
+        assert.equal(await page.textContent('#intro'),'可你还是九点五十九分就到了。');
         await button('#again'); await check('home');
       } else {
         await button('#reset'); await check('home');
