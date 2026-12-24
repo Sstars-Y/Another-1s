@@ -1,0 +1,9 @@
+Google MediaPipe Tasks Vision 0.10.22-rc.20250304
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.22-rc.20250304
+Copyright Google LLC. Apache License 2.0, see LICENSE-MEDIAPIPE.txt
+The upstream CJS bundle and SIMD WebAssembly files are wrapped for offline use in a dedicated browser worker.
+
+Hand Landmarker float16 v1, Google MediaPipe
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+SHA256 fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+This model and the WebAssembly binary are embedded in hand-worker-bundle.js.

@@ -1,0 +1,66 @@
+name: 发布第 61 秒
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+      - name: 校验版本并构建
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          npm ci --no-fund --no-audit
+          npm run build
+          git diff --exit-code --stat -- winter.js THREE-LICENSE.txt
+      - name: 检查礼物格式、AI 接口和示例来信
+        run: |
+          node checks/codec.js
+          node checks/director.js
+          node checks/sample.js
+          python3 pack.py --pages
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: release/site
+      - name: 发布本版文件
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          cp 第61秒-完整离线版.zip Another-1s-offline.zip
+          cp 第61秒-项目源码.zip Another-1s-source.zip
+          cp 第61秒-轻便版.html Another-1s.html
+          cp 第61秒-示例来信.html Another-1s-letter.html
+          cp 第61秒-作品预览.jpg Another-1s-preview.jpg
+          sha256sum Another-1s* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "第 61 秒 · $GITHUB_REF_NAME" --notes-file ../RELEASE.md \
+            'Another-1s-offline.zip#完整离线版 · ZIP' \
+            'Another-1s.html#轻便版 · HTML' \
+            'Another-1s-letter.html#示例来信 · HTML' \
+            'Another-1s-preview.jpg#作品预览 · JPG' \
+            'Another-1s-source.zip#项目源码 · ZIP' SHA256SUMS.txt
+  pages:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

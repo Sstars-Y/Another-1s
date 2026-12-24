@@ -1,0 +1,124 @@
+/* The same surface is also the optional DOM Overlay for handheld WebXR. */
+#winter-xr{
+  --wx-ink:#fff2d6;
+  --wx-gold:#f6d191;
+  --wx-border:1px solid #f2ce8a66;
+  --wx-glass:linear-gradient(125deg,#152c47e8,#07172ce8);
+  position:fixed;inset:0;isolation:isolate;z-index:80;overflow:hidden;
+  height:100dvh;width:100%;background:#07162a;color:var(--wx-ink);
+  font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+  -webkit-user-select:none;user-select:none;touch-action:none;
+}
+#winter-xr[data-mode=ar]{background:transparent}
+#winter-xr>video,#winter-xr>canvas,#winter-xr #xr-surface{
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  margin:0;pointer-events:none;object-fit:cover;
+}
+#winter-xr>video{z-index:0}
+#winter-xr>canvas{z-index:1}
+#winter-xr:is([data-mode=ar],[data-mode=vr])>canvas{visibility:hidden}
+#winter-xr #xr-surface{
+  z-index:2;touch-action:none;cursor:grab;pointer-events:auto;
+  background:linear-gradient(#04102579 0%,transparent 20%,transparent 66%,#0410259e);
+}
+#winter-xr[data-mode=ar] #xr-surface{background:transparent}
+#winter-xr #xr-surface:active{cursor:grabbing}
+#winter-xr .wx-top{
+  position:absolute;z-index:3;
+  left:max(4vw,env(safe-area-inset-left),16px);
+  right:max(4vw,env(safe-area-inset-right),16px);
+  top:max(3.8vh,env(safe-area-inset-top),15px);
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;pointer-events:none;
+}
+#winter-xr .wx-mark{
+  display:flex;align-items:center;gap:.52em;
+  font:normal clamp(18px,2.2vw,24px)/1.2 var(--song,serif);
+  text-shadow:0 1px 5px #001327,0 0 22px #081529;
+  color:var(--wx-ink);letter-spacing:.14em;
+}
+#winter-xr .wx-mark span{color:var(--wx-gold);font-size:1.45em}
+#winter-xr .wx-dock{
+  position:absolute;z-index:3;left:50%;transform:translateX(-50%);
+  bottom:max(4vh,env(safe-area-inset-bottom),16px);
+  display:flex;align-items:center;flex-wrap:wrap;justify-content:center;
+  width:min(97%,920px);gap:12px;pointer-events:none;
+}
+#winter-xr .wx-tools,#winter-xr #xr-exit{
+  background:var(--wx-glass);border:var(--wx-border);
+  box-shadow:0 6px 28px #01071347;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-radius:42px;pointer-events:auto;
+}
+#winter-xr .wx-tools{
+  display:flex;align-items:center;justify-content:center;padding:4px;
+  gap:2px;max-width:100%;
+}
+#winter-xr button{
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid transparent;min-height:42px;min-width:52px;
+  font:normal 14px/1.5 var(--body,sans-serif);letter-spacing:.09em;
+  color:var(--wx-ink);border-radius:36px;padding:0 17px;
+  white-space:nowrap;touch-action:manipulation;
+}
+#winter-xr #xr-exit{padding:0 20px;min-height:44px;gap:9px}
+#winter-xr #xr-exit::before{
+  content:"";width:7px;height:7px;transform:rotate(45deg);
+  border:solid currentColor;border-width:0 0 1.5px 1.5px;
+}
+#winter-xr button:not(:disabled):hover{background-color:#e5be7c1f}
+#winter-xr button[aria-pressed=true],#winter-xr button.wx-gold{
+  color:#2b2017;background:linear-gradient(122deg,#ffe9c4,#edc483);
+  box-shadow:inset 0 0 0 2px #fff1cc47;border-color:#ffecc2;
+}
+#winter-xr button:disabled,#winter-xr input:disabled{opacity:.45;cursor:default}
+#winter-xr #xr-hint{
+  flex-basis:100%;margin:0 auto 3px;padding:0 7px;
+  font:normal clamp(15px,1.45vw,19px)/1.6 var(--song,serif);
+  letter-spacing:.09em;text-align:center;text-wrap:balance;
+  color:#fff9eb;text-shadow:0 1px 3px #02112e,0 2px 14px #020c1b,0 0 5px #020917;
+}
+#winter-xr #xr-hint:empty{display:none}
+#winter-xr label,#winter-xr output{
+  font-size:13px;color:var(--wx-gold);line-height:1.45;
+  margin:0;white-space:nowrap;letter-spacing:.06em;
+}
+#winter-xr label{padding-left:14px}
+#winter-xr output{width:48px;text-align:center;font-variant-numeric:tabular-nums}
+#winter-xr input[type=range]{
+  width:clamp(70px,12vw,142px);height:34px;padding:0;margin:0 5px;
+  border:0;background:none;accent-color:var(--wx-gold);touch-action:none;
+}
+#winter-xr[data-stereo=true] #xr-surface::after{
+  content:"";position:absolute;inset:0 auto 0 50%;width:1px;background:#04091699;
+}
+#winter-xr[data-stereo=true] #xr-surface{background:transparent}
+#winter-xr[data-stereo=true] .wx-top{justify-content:flex-end}
+#winter-xr[data-stereo=true] :is(.wx-mark,.wx-places,#xr-reset,#xr-gyro){display:none}
+#winter-xr[data-stereo=true] .wx-dock{
+  left:auto;right:max(4vw,env(safe-area-inset-right),16px);
+  width:auto;transform:none;justify-content:flex-end;
+}
+#winter-xr[data-stereo=true] .wx-tools{padding:0;background:none;border:none;box-shadow:none}
+#winter-xr[data-stereo=true] :is(#xr-stereo,#xr-exit){
+  font-size:13px;padding:0 13px;min-height:38px;
+  color:var(--wx-ink);background:#07172cb3;border:var(--wx-border);
+  box-shadow:none;
+}
+@media(max-width:760px){
+  #winter-xr .wx-dock{gap:8px;width:96%;bottom:max(2.6vh,env(safe-area-inset-bottom),12px)}
+  #winter-xr button{padding:0 12px;letter-spacing:.05em;font-size:13px}
+  #winter-xr .wx-tools{padding:3px}
+  #winter-xr .wx-tools label{padding-left:9px}
+  #winter-xr input[type=range]{width:clamp(70px,21vw,125px)}
+  #winter-xr .wx-top{top:max(2.8vh,env(safe-area-inset-top),14px)}
+  #winter-xr output{width:40px}
+}
+@media(max-height:510px) and (orientation:landscape){
+  #winter-xr .wx-top{top:max(10px,env(safe-area-inset-top))}
+  #winter-xr .wx-dock{gap:6px;bottom:max(9px,env(safe-area-inset-bottom))}
+  #winter-xr #xr-hint{font-size:13px;margin:0;line-height:1.2}
+  #winter-xr button,#winter-xr #xr-exit{font-size:13px;min-height:36px;padding:0 11px}
+  #winter-xr .wx-tools{padding:2px}
+  #winter-xr input[type=range]{width:75px}
+}

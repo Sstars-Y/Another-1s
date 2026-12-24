@@ -1,0 +1,93 @@
+#keepsake{
+  width:min(518px,94vw);max-width:96vw;max-height:94dvh;
+  padding:30px 34px 26px;scrollbar-width:thin;scrollbar-color:#887960 #0c1d31;
+  background:radial-gradient(ellipse at 16% 0,#213c59,transparent 61%),#0b1a2e;
+}
+#keepsake h2{font-size:25px;margin:0 auto 20px}
+#keepsake .close{height:38px;width:38px;right:13px;top:12px}
+#keepsake .segment{margin-bottom:18px}
+#keepsake .segment button{gap:7px}
+#keepsake section{margin:0 0 9px}
+#keepsake button:disabled{cursor:default;opacity:.45}
+#ks-spots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#ks-spots button{
+  position:relative;gap:7px;min-height:65px;flex-direction:column;
+  font-size:13px;letter-spacing:.08em;border-radius:10px;
+  border:1px solid #b7c8e232;color:#d9e2ef;
+}
+#ks-spots button[aria-pressed=true]{
+  background:linear-gradient(155deg,#ffe9ab20,#ffdca908);
+  color:var(--gold);border-color:#f7d79aa6;
+}
+#ks-spots .ks-filled::after{
+  content:"";position:absolute;right:7px;top:7px;width:5px;height:5px;
+  border-radius:50%;background:#ffdc93;box-shadow:0 0 7px #ffbe55a6;
+}
+#ks-caption{display:flex;align-items:center;justify-content:space-between;margin:17px 0 8px}
+#ks-caption span{margin:0;font-size:14px;color:var(--ivory)}
+#ks-limit{font-variant-numeric:tabular-nums}
+#ks-text{display:block;margin:0 0 13px;padding:10px 12px;line-height:1.65}
+#ks-frame{position:relative}
+#ks-choose{
+  display:flex;position:relative;isolation:isolate;overflow:hidden;
+  width:100%;height:clamp(96px,18dvh,145px);
+  border:1px dashed #f7d79a61;border-radius:11px;
+  color:#e3cfb0;background:#06142780;
+}
+#ks-choose span{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  font-size:14px;letter-spacing:.11em;
+}
+#ks-choose b{font-weight:normal}
+#ks-choose svg{width:21px;height:21px}
+#ks-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-1}
+#ks-image:not([hidden])+span{
+  position:absolute;bottom:6px;left:7px;border-radius:17px;
+  padding:6px 12px;background:#081528c9;color:#fff0d7;
+  font-size:12px;letter-spacing:.03em;gap:5px;
+}
+#ks-image:not([hidden])+span svg{width:15px;height:15px}
+#ks-remove{
+  position:absolute;top:5px;right:5px;background:#081528ce;
+  width:36px;height:36px;border:1px solid #f7d79a61;border-radius:50%;
+}
+#ks-remove svg{width:17px;height:17px}
+#ks-instruction{margin:21px 0 14px;font:15px/1.85 var(--song);text-align:center;letter-spacing:.04em;text-wrap:balance}
+#ks-sheet{
+  display:block;width:100%;aspect-ratio:440/256;
+  border-radius:13px;box-shadow:inset 0 0 0 1px #d1e6ff4d,inset 0 0 40px #a0c5e339;
+  background:
+    radial-gradient(1px 1px at 18% 26%,#fffdf3,transparent),
+    radial-gradient(2px 2px at 77% 76%,#fffde8,transparent),
+    radial-gradient(1px 1px at 62% 13%,#fffdf3,transparent),
+    radial-gradient(1px 1px at 11% 67%,#fffdf3,transparent),
+    radial-gradient(2px 2px at 86% 35%,#fffdf3,transparent),
+    radial-gradient(ellipse at center,#112947,#233f5b 65%,#4b6987);
+  touch-action:none;cursor:crosshair;
+}
+#keepsake .ks-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:4px}
+#keepsake .ks-actions button{min-height:40px;white-space:nowrap;font-size:13px;letter-spacing:.07em;color:#edd5ad}
+#keepsake .ks-actions small{line-height:1.6}
+#keepsake :is(#ks-spots button,#ks-choose):not(:disabled):hover{background-color:#ffdc9c20}
+#keepsake :is(.ks-actions button,.close,#ks-remove):not(:disabled):hover{color:#ffce7c}
+#keepsake .finish{padding-top:16px;gap:14px}
+#ks-status{font-size:13px;line-height:1.6;color:#bbc9db;letter-spacing:.03em}
+#ks-status.ks-warning{color:#ffd08f}
+@media(max-width:540px),(max-height:700px){
+  #keepsake{padding:22px 20px 19px}
+  #keepsake h2{font-size:22px;margin-bottom:14px}
+  #keepsake .close{top:10px;right:8px}
+  #keepsake .segment{margin-bottom:13px}
+  #ks-caption{margin-top:12px}
+  #ks-spots button{min-height:55px;gap:5px;font-size:12px}
+  #ks-text{font-size:16px;padding:8px 10px;line-height:1.48;margin-bottom:10px}
+  #keepsake .finish{padding-top:13px;gap:8px}
+  #keepsake .finish .primary{min-width:100px;height:42px}
+  #ks-instruction{margin:13px 0}
+}
+@media(max-width:370px){
+  #keepsake{padding-inline:15px}
+  #keepsake h2{font-size:20px}
+  #keepsake .ks-actions small{font-size:11px;letter-spacing:0}
+  #ks-status{font-size:12px}
+}

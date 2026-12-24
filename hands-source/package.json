@@ -1,0 +1,15 @@
+{
+  "name": "hands-source",
+  "version": "1.0.0",
+  "description": "Offline browser hand tracking",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node gesture-test.cjs && node test.cjs"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.22-rc.20250304",
+    "playwright-core": "^1.66.1"
+  },
+  "private": true
+}

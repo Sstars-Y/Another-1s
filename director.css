@@ -1,0 +1,71 @@
+#director {
+  width:min(535px,94vw);max-width:96vw;max-height:94dvh;padding:27px 31px 23px;
+  background:radial-gradient(ellipse at 20% 0,#203a56,transparent 62%),#0b1a2e;
+  scrollbar-width:thin;scrollbar-color:#887960 #0c1d31;overscroll-behavior:contain;
+}
+#director h2 {font-size:25px;margin:0 auto 19px;line-height:1.3}
+#director :is(input,textarea) {font-size:15px;line-height:1.5;padding:8px 10px;margin-top:4px}
+#director :is(input,textarea)::placeholder {color:#abb9ca}
+#director :is(input,textarea):focus-visible {outline-width:1px;outline-offset:1px}
+#director button:disabled {cursor:default;opacity:.48}
+#director small {font-size:12px;line-height:1.6;color:#b4c4d5}
+#director label {margin:0;line-height:1.45}
+#aiSettings {
+  background:#06132459;border:1px solid #d6cab543;border-radius:14px;
+  margin-bottom:13px;padding:0 14px;color:#e4e9ef;
+}
+#aiSettings[open] {padding-bottom:13px}
+#aiSettings summary {
+  display:flex;align-items:center;gap:9px;color:var(--gold);font-size:14px;
+  letter-spacing:.1em;cursor:pointer;min-height:43px;list-style:none;
+}
+#aiSettings summary::-webkit-details-marker {display:none}
+#aiSettings summary::after {
+  content:"";border:solid currentColor;border-width:0 1px 1px 0;
+  width:7px;height:7px;transform:rotate(45deg);margin:-3px 4px 0 auto;
+}
+#aiSettings[open] summary::after {transform:rotate(225deg);margin-top:4px}
+#aiHost {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:60%}
+#aiSettings label {font-size:13px}
+#aiSettings label span {margin-left:2px;color:#acbdd0}
+#director .ai-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:10px 0}
+#director .ai-test-row,#director .ai-head {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#director .ai-test-row .capsule {height:38px;flex-shrink:0;padding:0 13px;font-size:13px;color:var(--gold)}
+#aiUndo {color:var(--gold);font-size:13px;min-height:36px}
+#aiHistory {max-height:min(21dvh,158px);overflow:auto;scrollbar-width:thin;user-select:text;overflow-wrap:anywhere}
+#aiHistory:empty {display:none}
+#aiHistory>div {margin-bottom:9px}
+#aiHistory p {font-size:14px;line-height:1.5;margin:0 0 6px}
+#aiHistory>div>div,#aiIdeas {display:flex;flex-wrap:wrap;gap:5px}
+#aiHistory span,#aiIdeas button {
+  display:inline-flex;align-items:center;gap:6px;background:#e8c88e10;border:1px solid #f3cd9138;
+  padding:4px 10px;border-radius:14px;color:#f3d398;font-size:12px;line-height:1.5;
+}
+#aiHistory .ai-tint::after {content:"";width:12px;height:12px;border-radius:50%;background:var(--tint);border:1px solid #fae5bc55}
+#aiIdeas {margin:6px 0 0}
+#aiIdeas button:hover {background:#f3cd9121}
+#director #aiLetter {display:flex;align-items:center;gap:7px;font-size:13px;margin-top:10px;cursor:pointer}
+#director #aiInclude {accent-color:var(--gold);margin:0;padding:0;width:16px;height:16px}
+#director .ai-privacy {display:block;margin-top:10px}
+#aiStatus {font-size:13px;letter-spacing:.03em;line-height:1.5;color:var(--gold);margin:10px 0;overflow-wrap:anywhere}
+#aiStatus.error {color:#ffb9ab}
+#director .finish {padding-top:14px}
+@media (max-width:540px),(max-height:690px) {
+  #director {padding:19px 19px 16px}
+  #director h2 {font-size:21px;margin-bottom:13px}
+  #director .close {right:12px;top:15px}
+  #director .finish {padding-top:10px}
+  #aiSettings {padding-inline:10px;margin-bottom:7px}
+  #aiSettings summary {min-height:38px}
+  #director :is(input,textarea) {font-size:16px;padding:6px 8px}
+  #director :is(input,textarea)::placeholder {font-size:13px}
+  #director .ai-pair {gap:7px;margin:7px 0}
+  #director .ai-test-row {gap:7px}
+  #aiIdeas button {padding-inline:7px}
+}
+@media (max-width:360px) {
+  #director {padding-inline:13px}
+  #director .ai-head {gap:3px}
+  #director .ai-head label {font-size:13px}
+  #aiIdeas button {padding-inline:6px}
+}

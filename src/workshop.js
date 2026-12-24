@@ -1,0 +1,128 @@
+import {imagine} from './wish.js';
+import {studio,styled} from './studio.js';
+import {director} from './director.js';
+import {keepsake} from './keepsake.js';
+
+const $=id=>document.getElementById(id);
+const fields=['to','from','memory','note'];
+const places={town:'小镇',library:'图书馆',coast:'灯塔'};
+const skies={winter:'冬夜',aurora:'极光',dawn:'晨曦'};
+const labels={heart:'想说的话',hug:'抱住对方时，想说什么？',wish:'想一起实现的愿望',question:'想问对方的话'};
+const blankExtras=()=>({pins:[],ink:[],history:[],invite:'heart'});
+export function extrasFrom(custom={}){
+ const extra=blankExtras();
+ for(const key in extra)if(custom[key]!=null)extra[key]=custom[key];
+ return extra;
+}
+export function workshop(scene,{current,commit,restore,preview}){
+ const modal=$('letter'),form=$('wishes');
+ let design,extra,reply=false,painting=0,session=0,seed;
+ const draft=()=>Object.fromEntries(fields.map(k=>[k,$(k).value.trim()]));
+ function draftGift(){
+  const info=draft();
+  const base=seed&&info.note===seed.line&&!info.memory?seed:imagine(info);
+  return {info,custom:{...styled(base,design),...extra}};
+ }
+ function clear(){
+  $('delivery').textContent='';$('copyField').hidden=true;$('copyField').value='';
+ }
+ function repaint(){
+  if(!modal.open || $('studio').open)return;
+  const {custom}=draftGift();
+  $('designCaption').textContent=places[custom.site]+' · '+skies[custom.sky];
+  scene.environment(custom);scene.configure(custom.looks,custom.place);scene.memento(custom.motif);
+  const canvas=scene.moment();canvas.setAttribute('aria-hidden','true');
+  $('scenePreview').querySelector('canvas')?.remove();
+  $('scenePreview').prepend(canvas);
+ }
+ function refresh(){
+  clear();
+  for(const b of $('invites').children)b.setAttribute('aria-pressed',b.dataset.invite===extra.invite);
+  $('inkEntry').hidden=extra.invite!=='heart'&&!extra.ink.length;
+  $('inkEntry').textContent=extra.ink.length?'已画好半颗心 · 重画':'亲手画下左半颗心';
+  $('hideNotes').textContent=extra.pins.length?'回忆 · '+extra.pins.length:'藏回忆';
+  $('noteLabel').textContent=labels[extra.invite];
+  $('note').placeholder=extra.invite==='question'?'明年圣诞节，一起去看极光吗？':extra.invite==='wish'?'想和你在海边等一次日出。':'有句话，我留到了今天。';
+  $('note').required=extra.invite==='question'||extra.invite==='wish';
+  $('note').setCustomValidity($('note').required&&!$('note').value.trim()?'请留一句话。':'');
+  $('giftLink').disabled=extra.pins.some(p=>p.photo);
+  $('giftLink').title=$('giftLink').disabled?'照片请用互动文件分享':'';
+  clearTimeout(painting);
+  painting=setTimeout(repaint,65);
+ }
+ function open(back=false){
+  const data=current();
+  reply=back;seed=data.base;
+  design=structuredClone(data.design);
+  extra=structuredClone(data.extra);
+  const values={...data.info};
+  if(reply){
+   extra.history=[...extra.history,{from:values.from,line:data.line}].slice(-6);
+   extra.ink=[];extra.invite='heart';
+   [values.to,values.from]=[values.from,values.to];
+   values.note='';values.memory='';seed=null;
+   // Keep the actual colors and memento when changing the author.
+   design.looks=structuredClone(data.custom.looks);design.motif=data.custom.motif;
+  }
+  $('letterTitle').textContent=reply?'在这场雪里回信':'给你的一场雪';
+  $('seal').querySelector('span').textContent=reply?'封好回信':'封存这一秒';
+  $('pastLetter').hidden=!extra.history.length;
+  const prior=extra.history.at(-1);
+  $('pastLetter').textContent=prior?(prior.from||'上一封信')+' · '+prior.line:'';
+  for(const k of fields)$(k).value=values[k];
+  modal.showModal();modal.scrollTop=0;refresh();
+ }
+ const editor=director({
+  get:()=>({info:draft(),design}),
+  apply(patch){
+   const merge=(obj,props)=>{for(const [k,v] of Object.entries(props)){if(v===null)delete obj[k];else obj[k]=v}};
+   const {looks,note,...changes}=patch;
+   if(looks)looks.forEach((look,i)=>merge(design.looks[i],look));
+   if(note!==undefined)$('note').value=note||'';
+   merge(design,changes);refresh();
+  }
+ });
+ const keeps=keepsake({get:()=>extra,apply:data=>{Object.assign(extra,data);refresh()}});
+ $('personal').onclick=$('editCopy').onclick=()=>open();
+ $('writeBack').onclick=()=>open(current().inbox);
+ $('ask').onclick=()=>editor.open();
+ $('hideNotes').onclick=()=>keeps.open();
+ $('inkEntry').onclick=()=>{keeps.open();$('ks-ink').click()};
+ $('dress').onclick=$('scenePreview').onclick=()=>$('customize').click();
+ for(const b of $('invites').children)b.onclick=()=>{extra.invite=b.dataset.invite;refresh()};
+ form.addEventListener('input',e=>{
+  clear();
+  if(e.target.id==='note')$('note').setCustomValidity($('note').required&&!$('note').value.trim()?'请留一句话。':'');
+  if(e.target.id==='memory'||e.target.id==='note'){clearTimeout(painting);painting=setTimeout(repaint,400)}
+ });
+ const finish=how=>{
+  if(!modal.open||!form.reportValidity()||document.querySelector('dialog[open]:not(#letter)'))return;
+  const data=draftGift();
+  commit({...data,design,extra,reply,base:imagine(data.info)});
+  modal.close();
+  if(how==='test')preview();
+  else if(how==='share')$('share').click();
+ };
+ form.onsubmit=e=>{
+  e.preventDefault();
+  if(form.classList.contains('sealed'))return;
+  const v=session;
+  form.classList.add('sealed');
+  setTimeout(()=>{if(session===v){form.classList.remove('sealed');finish('share')}},520);
+ };
+ $('testStory').onclick=()=>finish('test');
+ modal.addEventListener('close',()=>{
+  session++;clearTimeout(painting);form.classList.remove('sealed');
+  $('scenePreview').querySelector('canvas')?.remove();
+  restore();
+ });
+ studio(scene,{
+  current:()=>modal.open?{design,base:imagine(draft())}:current(),
+  commit:next=>{
+   if(modal.open)design=next;
+   else commit({design:next});
+  },
+  restore:()=>{restore();if(modal.open)refresh()}
+ });
+ return {draftGift,open};
+}

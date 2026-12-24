@@ -1,0 +1,115 @@
+#midnight{position:absolute;top:9%;pointer-events:none;width:100%;text-align:center;font:italic clamp(31px,6vh,85px) Georgia;color:#ffebc6;letter-spacing:.1em;text-shadow:0 0 16px #08182c}
+#importGift{margin-right:auto;margin-left:28px;font-size:13px;letter-spacing:1px}
+#importGift svg{color:var(--gold)}
+@media(max-width:680px){
+ #importGift{margin-left:13px;font-size:11px;letter-spacing:0}
+ #importGift svg{display:none}
+}
+@media(max-width:368px){#date{letter-spacing:.04em}#date i{width:14px}}
+/* The invitation, worktable and stopped clock share the globe's brass accents. */
+#homeActions .primary{letter-spacing:1.6px}
+#endActions>div{display:flex;gap:18px;justify-content:center;align-items:center}
+#endActions>div button{margin-inline:0}
+.addressed #intro{white-space:pre-line;overflow-wrap:anywhere;line-height:1.65}
+body[data-phase=final] .hero .kicker{font:clamp(16px,1.5vw,25px) var(--song);letter-spacing:.12em}
+#letter{width:min(806px,94vw);padding:31px 34px 20px;background:radial-gradient(ellipse at 6% 0,#203c56,transparent 65%),#0a192e}
+#letter h2{font-size:25px;margin:0 0 26px}
+#letter .workbench{display:grid;grid-template-columns:1.1fr 1fr;gap:30px}
+#letter section{min-width:0}
+#letter section+section{padding-left:26px;border-left:1px solid #f6cf882e;display:flex;flex-direction:column}
+#letter .names{gap:12px}
+#letter input,#letter textarea{border-color:#91adc74d;background:#06152891;padding:8px 10px;margin-top:7px;font-size:14px}
+#letter label{margin-bottom:15px}
+#letter #noteLabel,.inviteLabel{color:var(--ivory);margin:0;font:14px var(--body)}
+#pastLetter{border-left:1px solid #f7d08b;padding:6px 0 6px 13px;font:16px/1.55 var(--song);margin:0 0 17px;color:#f8dba7;overflow-wrap:anywhere}
+.createTools,#invites{display:flex;justify-content:space-between;gap:6px}
+.createTools .capsule,#invites button{height:38px;flex:1 0 auto;padding:0 6px;border-radius:10px;background:#132a42;border:1px solid #b1c4d93d;font-size:13px;letter-spacing:.03em}
+.createTools .capsule:hover,#invites button:hover,#invites button[aria-pressed=true]{border-color:#e6bf7fa1;color:#ffe3b0;background:#f1c17112}
+#invites{margin:10px 0 15px}
+#inkEntry{align-self:flex-start;margin:-4px 0 19px;letter-spacing:1px;color:#f6cf90;font-size:13px;padding:4px 0}
+#scenePreview{width:100%;height:151px;position:relative;overflow:hidden;border:1px solid #efce9147;border-radius:12px;margin-top:13px;background:#0c1d33}
+#scenePreview canvas{width:100%;height:100%;object-fit:cover;object-position:center 43%}
+#designCaption{position:absolute;bottom:9px;left:13px;font:14px var(--song);text-shadow:0 1px 4px #041126,0 0 8px #000;letter-spacing:.1em}
+#seal{margin:auto auto 14px;min-width:190px}
+#testStory{margin:0 auto 6px;min-height:30px;font-size:13px}
+#giving{border-top:1px solid #f6cf8826;padding-top:12px;margin:18px 0 6px}
+#giving button{font-size:13px}
+#giftLink:disabled{display:none}
+.sealed #seal svg{animation:seal .5s ease-in-out}
+@keyframes seal{to{transform:rotate(360deg)}}
+#setting .field,#setting .field+.field{margin:10px 0}
+#setting .samples{gap:5px;margin-top:6px}
+#setting .samples button{height:32px}
+#setting .field{font-size:13px}
+#setting:not([hidden])+.finish{padding-top:10px}
+#pins{position:absolute;inset:0;pointer-events:none}
+.pin{pointer-events:auto;touch-action:manipulation;position:absolute;transform:translate(-50%,-50%);width:45px;height:45px;border-radius:50%;background:radial-gradient(#ffdb9794,#63331eaa 46%,#61431c3a 68%,transparent 72%);color:#fff8e9;filter:drop-shadow(0 1px 3px #101a29)}
+.pin:active{transform:translate(-50%,-50%) scale(.94)}
+.pin:before{content:"";position:absolute;inset:5px;border-radius:50%;border:1px solid #ffdd92;box-shadow:0 0 15px #ffa7239e,inset 0 0 9px #ffa72373;animation:pulse 2.6s ease-in-out infinite}
+.pin.read:not(:hover){opacity:.65}
+.pin.read:before{animation:none}
+.pin span{position:absolute;top:95%;font:14px var(--song);letter-spacing:.05em;white-space:nowrap;text-shadow:0 0 6px #031225,0 0 4px #081c33,1px 1px 2px #000}
+.pin.aim,.pin:hover{background:#896032d9;box-shadow:0 0 20px #ffcb60}
+#previous{position:absolute;top:max(4.5vh,18px);left:calc(var(--edge) + 56px)}
+@keyframes pulse{50%{transform:scale(1.16);opacity:.62}}
+#letters small{display:block;color:var(--gold);font-size:14px}
+#letters p{padding:10px 0;border-bottom:1px solid #ffda9529;overflow-wrap:anywhere;white-space:pre-line}
+#still{position:absolute;inset:0;text-align:center;pointer-events:none;text-shadow:0 1px 6px #041126,0 0 19px #050c28}
+#stillTime{position:absolute;top:5.5%;left:50%;transform:translateX(-50%);font:italic clamp(30px,6.1vh,82px) Georgia;letter-spacing:.07em;color:#ffebc6}
+#elapsed{position:absolute;top:calc(5.5% + 8.2vh);left:0;width:100%;font:17px var(--song);letter-spacing:.12em}
+#meetPrompt,#stillNote{font:clamp(16px,2.4vh,27px)/1.6 var(--song);letter-spacing:.08em;text-shadow:0 1px 5px #06142d,0 0 14px #020a1e;max-width:min(87vw,28em);margin:0 auto 16px;text-wrap:balance;overflow-wrap:anywhere}
+#stillNote{position:absolute;left:0;right:0;bottom:calc(max(5.6vh,env(safe-area-inset-bottom)) + 54px)}
+#holdActions{display:flex;justify-content:center;align-items:center;gap:21px}
+#holdSecond{touch-action:none;-webkit-touch-callout:none;user-select:none;min-width:205px;border-color:#f2cf87a3;background:#0b192c99;color:#ffe3a9}
+#holdSecond.held{background:#e8c08230;box-shadow:0 0 25px #ffd46255}
+#thaw{min-height:44px;color:#fff5dc;letter-spacing:1px;text-shadow:0 0 9px #05142b}
+body:is([data-phase=meet],[data-phase=stay]) #shade{background:linear-gradient(#010e22ab,transparent 30%,transparent 58%,#000e28f2 99%)}
+body[data-phase=street] #advance{padding:8px 25px;border:1px solid #ffe8b37a;border-radius:32px;background:#081b35bd}
+@media(max-width:760px){
+ #letter{padding:25px 20px 18px;max-height:94dvh}
+ #letter .workbench{display:block}
+ #letter section+section{border:0;padding:0;margin-top:16px}
+ #letter h2{font-size:22px;margin-bottom:16px}
+ #letter label{margin-bottom:10px}
+ #letter .createTools button,#invites button{font-size:12px;height:34px}
+ #letter #note{height:68px}
+ #letter #seal{margin:3px auto 6px;height:43px}
+ #letter #giving{margin-top:6px}
+ #scenePreview{height:115px;margin-top:9px}
+ #invites{margin-block:7px}
+ #inkEntry{margin:3px 0 9px}
+ #previous{top:max(2.8vh,env(safe-area-inset-top));left:calc(var(--edge) + 42px);padding:0 10px;font-size:12px}
+ #previous svg{display:none}
+ #choices{gap:7px}
+ #choices button{padding:0 12px;min-width:60px}
+ #holdActions{gap:14px}
+ #holdSecond{min-width:0;padding:0 12px;height:42px}
+ #thaw{font-size:13px}
+}
+@media(max-aspect-ratio:11/10){
+ #homeActions .primary{font-size:14px;letter-spacing:.06em;padding:0 14px}
+ #endActions{flex-direction:column;gap:6px;bottom:6%}
+ #endActions>div{gap:22px}
+ body[data-phase=final] #intro,body[data-phase=final] #intro.long{bottom:calc(6% + 94px);line-height:1.45}
+ body[data-phase=final] .hero .kicker{font-size:15px;top:11%}
+ #stillTime{top:9%;font-size:min(9vw,5.6vh)}
+ #elapsed{top:calc(9% + min(12vw,7.2vh));font-size:15px}
+ #stillNote{bottom:calc(6.5vh + 46px);font-size:16px;line-height:1.4}
+ body[data-phase=final] #auto{visibility:hidden}
+ body[data-phase=final] #date{display:none}
+ body[data-phase=final] #keepsakes button{gap:4px;letter-spacing:0}
+ body[data-phase=final] #keepsakes svg{display:none}
+}
+@media(max-width:370px){
+ #homeActions{gap:8px}
+ #homeActions .primary{gap:5px;font-size:13px;padding:0 12px}
+ .createTools{gap:4px}
+ #letter{padding-inline:13px}
+ body[data-phase=final] #keepsakes{gap:7px}
+ #choices button{padding-inline:10px;min-width:55px}
+}
+@media(max-height:670px) and (max-aspect-ratio:11/10){
+ #endActions{bottom:2%}
+ body[data-phase=final] #intro,body[data-phase=final] #intro.long{bottom:calc(2% + 78px);font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.pin:before{animation:none}}
