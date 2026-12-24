@@ -71,7 +71,7 @@ try{
  await hosted.route('**/*',route=>{
    const url=route.request().url();
    const name=url.startsWith(origin)?new URL(url).pathname.slice(1)||'index.html':'';
-   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','post.css','paper.css','hands/lens.js'].includes(name))
+   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','post.css','paper.css','touch.css','hands/lens.js'].includes(name))
     return route.fulfill({path:resolve(name)});
    logs.push(url);return route.abort();
  });

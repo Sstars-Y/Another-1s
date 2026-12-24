@@ -1,0 +1,177 @@
+/* The editor and home marker share a single etched, decorative motif. */
+#touch-compose,#touch-target{
+  --tt-cream:#ffefc9;--tt-gold:#f3cd8c;--tt-join:0;--tt-p:0;
+  --tt-song:var(--song,"Songti SC",SimSun,serif);
+  --tt-body:var(--body,"Microsoft YaHei",sans-serif);
+  color:var(--tt-cream);font-family:var(--tt-body);
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+}
+#touch-compose [hidden],#touch-target[hidden],#touch-target [hidden]{display:none!important}
+#touch-compose{
+  color-scheme:dark;box-sizing:border-box;width:min(472px,94vw);
+  max-width:96vw;max-height:94vh;max-height:94dvh;overflow:auto;
+  scrollbar-width:thin;scrollbar-color:#907a56 #102135;
+  border:1px solid #dfbf8473;border-radius:26px;text-align:center;
+  padding:28px 22px 20px;
+  background:radial-gradient(ellipse at 24% -5%,#213b56,transparent 69%),#09192d;
+  box-shadow:0 24px 78px #0008,inset 0 0 1px #f8e6c4;
+}
+#touch-compose::backdrop{background:#030c1dbc;backdrop-filter:blur(8px)}
+#touch-compose h2{
+  margin:2px 0 12px;font:normal 25px/1.3 var(--tt-song);
+  color:var(--tt-cream);letter-spacing:.15em;
+}
+#touch-compose button,#touch-target{
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  color:inherit;cursor:pointer;padding:0;border:0;background:none;font:inherit;
+  touch-action:manipulation;
+}
+#touch-compose button:focus-visible,#touch-target:focus-visible{outline:2px solid #ffda95;outline-offset:3px}
+#touch-compose #touch-cancel{
+  position:absolute;right:10px;top:11px;width:40px;height:40px;border-radius:50%;color:#ecdbbd;
+}
+#touch-cancel svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.5;fill:none}
+#touch-compose #touch-hint{
+  margin:0 auto 8px;font:normal 15px/1.8 var(--tt-song);
+  letter-spacing:.06em;color:#d4dfef;text-wrap:balance;
+}
+#touch-compose #touch-glass{
+  position:relative;display:block;isolation:isolate;width:clamp(188px,44vh,100%);
+  width:clamp(188px,44dvh,100%);max-width:100%;aspect-ratio:1;
+  margin:0 auto;overflow:hidden;border-radius:48% 48% 15px 15px;
+  background:radial-gradient(ellipse at center,#193657,#061328);
+  box-shadow:inset 0 0 0 1px #ffdfa04d;cursor:crosshair;
+  touch-action:none;transform:none;-webkit-touch-callout:none;
+}
+#touch-glass canvas{display:block;width:100%;height:100%;pointer-events:none}
+#touch-glass::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:inset 0 0 0 1px #e0c38968,inset 0 0 38px #07152c45;
+}
+#touch-keys,#touch-instructions,#touch-offset{
+  position:absolute;clip-path:inset(50%);white-space:nowrap;
+  width:1px;height:1px;overflow:hidden;margin:0;
+}
+#touch-location{
+  margin:12px auto 15px;min-height:20px;letter-spacing:.06em;
+  font:13px/1.6 var(--tt-body);color:#f2d397;font-variant-numeric:tabular-nums;
+}
+#touch-compose .tt-actions{
+  display:flex;gap:12px;width:100%;margin:0 auto;justify-content:center;
+}
+#touch-compose .tt-actions button{
+  height:44px;padding:0 22px;font:14px/1.3 var(--tt-body);letter-spacing:.12em;
+  border-radius:26px;border:1px solid #dfbf845c;
+}
+#touch-compose #touch-save{
+  min-width:142px;color:#382811;background:linear-gradient(122deg,#ffe9c4,#edc483);
+  border-color:#ffeabe;box-shadow:inset 0 0 0 2px #fff1ca55,0 4px 19px #d4a65722;
+}
+#touch-compose button:disabled{opacity:.42;cursor:default}
+#touch-compose small{
+  display:block;margin-top:13px;letter-spacing:.055em;
+  color:#b2c4d7;font:12px/1.6 var(--tt-body);
+}
+#touch-compose #touch-clear:not(:disabled):hover,#touch-compose #touch-cancel:hover{
+  background:#e8c77f16;color:#ffdf99;
+}
+#touch-target,#touch-compose .tt-preview{
+  display:block;position:absolute;
+  transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;
+  pointer-events:none;isolation:isolate;
+}
+#touch-compose .tt-preview{width:max(15%,44px);z-index:1}
+#touch-target{
+  --tt-size:70px;width:var(--tt-size);height:var(--tt-size);z-index:2;
+  touch-action:none;pointer-events:auto;transition:none;-webkit-touch-callout:none;
+}
+#touch-target:active{transform:translate(-50%,-50%)}
+#touch-target>*{pointer-events:none}
+:is(#touch-target,#touch-glass) .tt-amber{
+  position:absolute;inset:-20%;border-radius:50%;
+  background:radial-gradient(circle,#381f15a3 9%,#a75a1cc4 26%,#ffab4163 42%,#ffc9601c 56%,transparent 70%);
+  animation:tt-ember 3.5s ease-in-out infinite;
+}
+:is(#touch-target,#touch-glass) .tt-etch{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;
+  fill:none;stroke-linejoin:round;stroke-linecap:round;
+  filter:drop-shadow(0 1px 1.2px #562606) drop-shadow(0 0 5px #ffb83f8c);
+}
+:is(#touch-target,#touch-glass) .tt-rim{stroke:#ffe7ac99;stroke-width:1.35;fill:#512b162e}
+:is(#touch-target,#touch-glass) .tt-ridges{stroke:#ffe49a;stroke-width:2.15}
+:is(#touch-target,#touch-glass) .tt-heart{stroke:#fff9dc;stroke-width:2.3;fill:#ffce7099}
+:is(#touch-target,#touch-glass) .tt-stars{stroke:none;fill:#fff8cc}
+:is(#touch-target,#touch-glass) .tt-count{
+  fill:none;stroke:#d4f8ff;stroke-width:3.4;
+  stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--tt-p));opacity:var(--tt-p);
+}
+#touch-glass.tt-drag .tt-etch{transform:scale(1.09)}
+#touch-target .tt-blue{
+  position:absolute;width:74%;height:74%;left:13%;top:13%;
+  border-radius:50%;
+  transform:translate(calc(77% - 77% * var(--tt-join)),calc(-67% + 67% * var(--tt-join)));
+  background:radial-gradient(circle,#ecfeff 0%,#6de6ffaf 10%,#3798fa66 28%,#2e73e81c 49%,transparent 69%);
+}
+#touch-target .tt-blue svg{
+  position:absolute;inset:30%;height:40%;width:40%;
+  stroke:none;fill:#f4ffff;filter:drop-shadow(0 0 4px #81edff);
+  animation:tt-spark 3.5s ease-in-out infinite;
+}
+#touch-target .tt-halo{
+  position:absolute;inset:-23%;border-radius:50%;opacity:var(--tt-join);
+  background:radial-gradient(circle,#fffef2 2%,#f5fdf9a8 11%,#ffda8566 24%,#97d8ff2b 46%,transparent 66%);
+}
+#touch-target.tt-held .tt-amber,#touch-target.tt-held .tt-blue svg{animation:none}
+#touch-target.tt-met .tt-etch{filter:drop-shadow(0 0 6px #ffe390)}
+#touch-target.tt-met .tt-halo{animation:tt-meet .52s ease-out both}
+#touch-target .tt-tip{
+  position:absolute;left:50%;top:98%;transform:translateX(-50%);
+  width:max-content;padding:7px 14px;color:#fff0cb;white-space:nowrap;
+  border:1px solid #ffdd9566;border-radius:20px;background:#07162adb;
+  font:13px/1.4 var(--tt-body);letter-spacing:.09em;
+}
+@keyframes tt-ember{0%,100%{opacity:.79;transform:scale(.95)}50%{opacity:1;transform:scale(1.12)}}
+@keyframes tt-spark{0%,100%{transform:translate(-5%,-14%) scale(.83)}50%{transform:translate(5%,13%) scale(1.1)}}
+@keyframes tt-meet{0%{transform:scale(.9)}100%{transform:scale(2.1);opacity:.25}}
+@media(prefers-reduced-motion:reduce){
+  :is(#touch-target,#touch-glass) .tt-amber,#touch-target .tt-blue svg,#touch-target.tt-met .tt-halo{animation:none}
+  #touch-glass.tt-drag .tt-etch{transform:none}
+}
+@media(max-width:520px),(max-height:680px){
+  #touch-compose{padding:20px 16px 16px}
+  #touch-compose h2{font-size:22px;margin-bottom:9px}
+  #touch-compose #touch-hint{font-size:14px;line-height:1.65;letter-spacing:.025em}
+  #touch-compose #touch-cancel{top:7px;right:6px}
+  #touch-location{margin:10px 0 12px;font-size:12px}
+  #touch-compose small{margin-top:10px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  #touch-compose[open]{
+    width:min(96vw,680px);display:grid;grid-template-columns:minmax(0,1fr) minmax(236px,1.1fr);
+    column-gap:18px;align-items:center;
+  }
+  #touch-compose #touch-glass{grid-column:1;grid-row:1/6;width:min(100%,76dvh)}
+  #touch-compose :is(h2,#touch-hint,#touch-location,.tt-actions,small){grid-column:2}
+  #touch-compose .tt-actions button{padding:0 16px}
+}
+
+#touchEntry{min-height:39px;font-size:14px;color:#ffe2ac;letter-spacing:.06em;margin:2px auto}
+#letter #touchEntry+#details{margin-top:0}
+#letter #responseRow{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;padding:8px 0 12px;color:#ffe4b4}
+#responseRow div{font:16px var(--song);width:100%}
+#letter #responseRow label{display:flex;align-items:center;min-height:35px;cursor:pointer;margin:0}
+#letter #responseRow span{font-size:13px;color:var(--ivory)}
+#letter #responseRow input{width:16px;height:16px;margin:0;accent-color:#edca82}
+#echoPanel{position:absolute;inset:0;pointer-events:none;text-align:center}
+#stage #echoInk{position:absolute;width:min(35vw,23vh);height:auto;inset:5% auto auto 50%;transform:translateX(-50%);filter:drop-shadow(0 2px 6px #031129)}
+#echoCaption{position:absolute;margin:0;bottom:calc(max(5.6vh,env(safe-area-inset-bottom)) + 60px);width:90%;left:5%;font:clamp(17px,2.6vh,26px)/1.6 var(--song);white-space:pre-line;text-shadow:0 1px 5px #000,0 0 16px #021328;overflow-wrap:anywhere}
+#echoAgain{pointer-events:auto;position:absolute;right:var(--edge);top:5vh;color:#fff3d8;text-shadow:0 1px 4px #000;min-height:42px;font-size:13px;letter-spacing:.06em}
+body[data-phase=echo] #hands,body[data-phase=echo] #full{display:none}
+@media(min-aspect-ratio:11/10){#echoCaption{white-space:normal}}
+@media(max-height:480px){#stage #echoInk{width:22vh;top:2%}#echoPanel #echoCaption{bottom:calc(3vh + 42px);font-size:15px;line-height:1.25}}
+@media(max-width:620px){
+ #letter #scenePreview{height:clamp(88px,14.8vh,138px)}
+ #letter #touchEntry{margin:0 auto}
+ #echoCaption{font-size:17px}
+ #echoAgain{top:2vh}
+}

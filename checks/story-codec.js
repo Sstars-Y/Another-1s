@@ -124,3 +124,36 @@ corrupted[8][3][3][2]=oversize;
 badWire(corrupted);
 assert.throws(()=>encode({...maximal,pins:[{spot:'tree',text:'',photo:oversize}]}),TypeError);
 console.log('PASS 4 pins, 80 ink points, 6 replies, 3 chapters. Text '+link.length+' chars, four large photos '+full.length+' chars');
+
+const touch=[128,180];
+const response={mode:'palm',seconds:31536000,left:maximal.ink,right:maximal.ink.slice(0,61)};
+const attachment={...maximal,touch,response};
+const combined=roundTrip({...attachment,response:{...response,apiKey:'private-key',pressure:'private-pen'},debug:'private-address'},attachment);
+assert.doesNotMatch(JSON.stringify(wire(combined)),/private-/);
+assert.equal(encode({...maximal,touch:null,response:null}),link);
+assert.equal(wire(combined)[0],5);
+const v5=wire(combined);
+const pair=v5[10];
+assert.deepEqual(pair[0],touch);
+assert.ok(combined.length+100<12000);
+for(const mode of [null,'hug','heart','palm','wait']){
+ for(const keepInk of [true,false]){
+  const tiny={mode,seconds:mode?0:1,left:keepInk?response.left:[],right:keepInk?response.right:[]};
+  roundTrip({...base,...defaults,response:tiny});
+ }
+}
+roundTrip({...base,...defaults,touch});
+for(const point of [null,[255,255],[0,0],[255,128],[125,-1],[120.1,129],['120',90],[],[100,100,0],{}]){
+ if(point!==null)assert.throws(()=>encode({...base,touch:point}),TypeError);
+ badWire([...v5.slice(0,10),[point,null]]);
+}
+for(const change of [{seconds:-1},{seconds:31536001},{seconds:3.5},{seconds:'1'},{mode:'other'},{mode:null,seconds:0,left:[],right:[]},{left:[]},{right:[]},{left:[[12,43]]},{left:[[1,2],[256,4]]},{right:[...maximal.ink,[1,2]]}]){
+ assert.throws(()=>encode({...base,response:{...response,...change}}),TypeError);
+}
+for(const item of [null,[],[null],[null,null],[touch,[]],[null,[1,4,'!!!','']],[null,[11,5,'','']],[null,[0,0,'','']],[null,[1,5,pair[1][2],'']],[touch,null,'extra']]){
+ badWire([...v5.slice(0,10),item]);
+}
+badWire([...v5.slice(0,9),null,pair]);badWire([4,...v5.slice(1)]);badWire([...v5,0]);
+const v5large=roundTrip({...attachment,pins:maximal.pins.map(p=>({...p,photo:large}))});
+assert.ok(v5large.length<=780000);
+console.log('PASS opt-in touch and response projection, malformed rows, legacy formats and attachment maximum ('+v5large.length+' chars)');

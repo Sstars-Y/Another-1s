@@ -90,10 +90,43 @@ function decodeChapters(rows) {
   return chapters;
 }
 
+const modes=[null,'heart','hug','palm','wait'];
+function sample(p){
+ return Array.isArray(p)&&p.length===2&&p.every(n=>Number.isInteger(n)&&n>=0&&n<=255);
+}
+function packStroke(path){
+ if(!Array.isArray(path)||path.length>80||!path.every(sample))throw new TypeError('Invalid stroke');
+ return base64url(String.fromCharCode(...path.flat()));
+}
+function readStroke(raw){
+ if(!text(raw,214))return null;
+ if(!raw)return [];
+ const bytes=atob(raw.replace(/-/g,'+').replace(/_/g,'/'));
+ if(bytes.length<4||bytes.length%2||bytes.length>160||base64url(bytes)!==raw)return null;
+ return Array.from({length:bytes.length/2},(_,i)=>[bytes.charCodeAt(2*i),bytes.charCodeAt(2*i+1)]);
+}
+function readResponse(row){
+ if(!Array.isArray(row)||row.length!==2)return null;
+ const [point,data]=row,extra={};
+ if(point!==null){
+  if(!sample(point)||Math.hypot(...point.map(n=>n/127.5-1))>.78)return null;
+  extra.touch=point;
+ }
+ if(data!==null){
+  if(!Array.isArray(data)||data.length!==4)return null;
+  const [id,seconds,l,r]=data;
+  if(!Number.isInteger(id)||id<0||id>=modes.length||!Number.isSafeInteger(seconds)||seconds<0||seconds>31536000)return null;
+  const left=readStroke(l),right=readStroke(r);
+  if(!left||!right||!!left.length!==!!right.length||(!id&&!seconds&&!left.length))return null;
+  extra.response={mode:modes[id],seconds,left,right};
+ }
+ return extra;
+}
 function unpack(data) {
   if (!Array.isArray(data)) return null;
   const legacy = data.length === 5;
-  const story = data[0]===4 && data.length===10;
+  const rich=data[0]===5&&data.length===11;
+  const story = rich || (data[0]===4 && data.length===10);
   const modern = story || (data[0]===3 && data.length===9);
   if (!legacy && !modern && (data.length !== 8 || data[0] !== 2)) return null;
 
@@ -113,7 +146,12 @@ function unpack(data) {
     if (!world) return null;
     Object.assign(custom, world);
   }
-  if (story) {
+  if(rich){
+    const more=readResponse(data[10]);
+    if(!more||!Object.keys(more).length||!Array.isArray(data[9]))return null;
+    Object.assign(custom,more);
+  }
+  if (story && (!rich||data[9].length)) {
     const chapters=decodeChapters(data[9]);
     if (!chapters) return null;
     custom.chapters=chapters;
@@ -131,7 +169,8 @@ export function encodeGift(info, custom) {
   if (!Array.isArray(chapters) || chapters.length>3) throw new TypeError('Invalid gift chapters');
   const data = [2, info.to, info.from, line, motif, scarf, place,
     looks.map(({ coat, scarf, hair, style, hat }) => ({ coat, scarf, hair, style, hat }))];
-  if (chapters.length || custom.site || custom.ink || custom.pins || custom.history || custom.invite || custom.sky || custom.snow) {
+  const rich=custom.touch!=null||custom.response!=null;
+  if (rich || chapters.length || custom.site || custom.ink || custom.pins || custom.history || custom.invite || custom.sky || custom.snow) {
     const {site='town',sky='winter',snow='normal',pins=[],ink=[],history=[],invite='heart'}=custom;
     if (ink.length>80 || !ink.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)&&v>=0&&v<=255)))
       throw new TypeError('Invalid ink');
@@ -139,9 +178,13 @@ export function encodeGift(info, custom) {
     data.push([site,sky,snow,pins.map(p=>[p.spot,p.text,p.photo]),
       base64url(String.fromCharCode(...ink.flat())),history.map(m=>[m.from,m.line]),invite]);
   }
-  if (chapters.length) {
-    data[0]=4;
+  if (chapters.length||rich) {
+    data[0]=rich?5:4;
     data.push(Array.from(chapters,packChapter));
+  }
+  if(rich){
+    const e=custom.response;
+    data.push([custom.touch??null,e==null?null:[modes.indexOf(e.mode),e.seconds,packStroke(e.left),packStroke(e.right)]]);
   }
   if (!unpack(data)) throw new TypeError('Invalid gift');
   const bytes = new TextEncoder().encode(JSON.stringify(data));

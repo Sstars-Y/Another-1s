@@ -8,7 +8,7 @@ import sys
 root = Path(__file__).resolve().parent
 out = root / 'release'
 out.mkdir(exist_ok=True)
-release = ['index.html', 'preview.mjs', '启动本机预览.cmd', 'style.css', 'immersive.css', 'director.css', 'keepsake.css', 'unveil.css', 'post.css', 'paper.css', 'story.css', 'winter.js', 'THREE-LICENSE.txt', 'README.md',
+release = ['index.html', 'preview.mjs', '启动本机预览.cmd', 'style.css', 'immersive.css', 'director.css', 'keepsake.css', 'unveil.css', 'post.css', 'touch.css', 'paper.css', 'story.css', 'winter.js', 'THREE-LICENSE.txt', 'README.md',
            'hands/lens.js', 'hands/hand-worker-bundle.js', 'hands/NOTICE.txt',
            'hands/LICENSE-MEDIAPIPE.txt']
 preview = 'docs/preview.jpg'

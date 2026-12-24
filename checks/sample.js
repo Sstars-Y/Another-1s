@@ -102,6 +102,10 @@ async function write() {
   }
   await click('#storyApply');
   await page.locator('#storyboard').waitFor({state:'hidden'});
+  await click('#touchEntry');
+  const glass=await page.locator('#touch-glass').boundingBox();
+  await page.mouse.click(glass.x+glass.width*.64,glass.y+glass.height*.36);
+  await click('#touch-save');
   await click('#seal');
   await page.locator('#sharing[open]').waitFor();
   const [file] = await Promise.all([page.waitForEvent('download'),click('#saveGift')]);
@@ -116,6 +120,8 @@ async function write() {
   assert.equal(gift.custom.looks[1].scarf,'#ffbf49');
   assert.deepEqual(gift.custom.chapters,chapters);
   assert.equal(gift.custom.invite,'heart');
+  assert.ok(gift.custom.touch[0]>150&&gift.custom.touch[1]<127);
+  assert.equal(gift.custom.response,undefined);
   assert.ok(gift.custom.ink.length>35);
   assert.deepEqual(gift.custom.pins,Object.entries(notes).map(([spot,text]) => ({spot,text,photo:''})));
   await file.saveAs(output);
@@ -133,6 +139,7 @@ async function receive() {
   };
   const intro = await page.locator('#intro').textContent();
   assert.ok(intro.includes(letter.to) && intro.includes(letter.from));
+  await page.locator('#touch-target').waitFor();
   await capture('home');
   await tap('#wind');
   for (const name of ['gift','wind','enter']) {

@@ -1,3 +1,4 @@
+import {replyChoices} from './answer.js';
 import {drafts} from './drafts.js';
 import {storyboard} from './storyboard.js';
 import {imagine} from './wish.js';
@@ -10,13 +11,13 @@ const fields=['to','from','memory','note'];
 const places={town:'小镇',library:'图书馆',coast:'灯塔'};
 const skies={winter:'冬夜',aurora:'极光',dawn:'晨曦'};
 const labels={heart:'想说的话',hug:'抱住对方时，想说什么？',wish:'想一起实现的愿望',question:'想问对方的话'};
-const blankExtras=()=>({pins:[],ink:[],history:[],invite:'heart',chapters:[]});
+const blankExtras=()=>({pins:[],ink:[],history:[],invite:'heart',chapters:[],touch:null,response:null});
 export function extrasFrom(custom={}){
  const extra=blankExtras();
  for(const key in extra)if(custom[key]!=null)extra[key]=custom[key];
  return extra;
 }
-export function workshop(scene,{current,commit,restore,preview}){
+export function workshop(scene,{current,commit,restore,preview,contact}){
  const modal=$('letter'),form=$('wishes');
  let source='',writing=false;
  let design,extra,chosen=false,undo=null,reply=false,painting=0,session=0,seed;
@@ -26,9 +27,20 @@ export function workshop(scene,{current,commit,restore,preview}){
   const base=seed&&info.note===seed.line&&!info.memory?seed:imagine(info);
   return {info,custom:{...styled(base,design),...extra}};
  }
+ const response=replyChoices(value=>{extra.response=value;refresh()});
+ let options;
  const local=drafts(()=>({...draftGift(),values:Object.fromEntries(fields.map(k=>[k,$(k).value])),design,chosen}),saved=>{
   writing=false;design=saved.design;extra=extrasFrom(saved.base);seed=saved.base;chosen=saved.chosen;undo=null;
   for(const k of fields)$(k).value=saved.values[k];
+  // A restored draft may refer to a previous visit. Show the very pose,
+  // duration and pen marks that would actually be sent.
+  const selected=extra.response;
+  if(selected)options={
+   mode:selected.mode||options?.mode||null,seconds:selected.seconds||options?.seconds||0,
+   left:selected.left.length?selected.left:options?.left||[],
+   right:selected.right.length?selected.right:options?.right||[]
+  };
+  response(options,selected);
   refresh();writing=true;
  });
  function clear(){
@@ -54,6 +66,7 @@ export function workshop(scene,{current,commit,restore,preview}){
   for(const b of $('invites').children)b.setAttribute('aria-pressed',b.dataset.invite===extra.invite);
   $('inkEntry').hidden=extra.invite!=='heart'&&!extra.ink.length;
   $('inkEntry').textContent=extra.ink.length?'已画好半颗心 · 重画':'亲手画下左半颗心';
+  $('touchEntry').lastElementChild.textContent=extra.touch?'指尖的光 · 调整':'留一点指尖的光';
   $('hideNotes').textContent=extra.pins.length?'回忆 · '+extra.pins.length:'藏回忆';
   $('noteLabel').textContent=labels[extra.invite];
   $('note').placeholder=extra.invite==='question'?'明年圣诞节，一起去看极光吗？':extra.invite==='wish'?'想和你在海边等一次日出。':'有句话，我留到了今天。';
@@ -68,13 +81,13 @@ export function workshop(scene,{current,commit,restore,preview}){
   const data=current();
   writing=false;
   $('direct').open=$('details').open=false;
-  undo=null;chosen=!back&&(data.inbox||data.authored);reply=back;seed=data.base;
+  undo=null;chosen=!back&&(data.inbox||data.authored);reply=back||data.replyDraft;seed=data.base;
   design=structuredClone(data.design);
   extra=structuredClone(data.extra);
   const values={...data.info};
-  if(reply){
+  if(back){
    extra.history=[...extra.history,{from:values.from,line:data.line}].slice(-6);
-   extra.ink=[];extra.invite='heart';
+   extra.ink=[];extra.invite='heart';extra.response=null;extra.touch=null;
    [values.to,values.from]=[values.from,values.to];
    values.note='';values.memory='';seed=null;
    // Keep the actual colors and memento when changing the author.
@@ -83,6 +96,8 @@ export function workshop(scene,{current,commit,restore,preview}){
   $('letterTitle').textContent=reply?'在这场雪里回信':'给谁寄这场雪？';
   $('seal').querySelector('span').textContent=reply?'封好回信':'做好了，去分享';
   for(const k of fields)$(k).value=values[k];
+  options=back?data.replyData:data.replyDraft?options:extra.response;
+  response(options,extra.response);
   source=data.source||'';
   local.begin(source,reply);
   modal.showModal();modal.scrollTop=0;writing=false;refresh();writing=true;
@@ -124,6 +139,10 @@ export function workshop(scene,{current,commit,restore,preview}){
  const keeps=keepsake({get:()=>extra,apply:data=>{Object.assign(extra,data);refresh()}});
  $('personal').onclick=$('editCopy').onclick=()=>open();
  $('writeBack').onclick=()=>open(current().inbox);
+ $('touchEntry').onclick=()=>{
+  repaint();
+  contact.compose(extra.touch,value=>{extra.touch=value;refresh()});
+ };
  $('ask').onclick=()=>editor.open();
  $('hideNotes').onclick=()=>keeps.open();
  $('inkEntry').onclick=()=>{keeps.open();$('ks-ink').click()};

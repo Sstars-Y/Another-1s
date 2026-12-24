@@ -116,7 +116,7 @@ try{
  await shot('reply-editor');await click('#seal');await p.waitForSelector('#sharing[open]');
  const answer=await exportFile('answer');
  assert.deepEqual(answer.custom.history,[{from:'小雪',line:gift.custom.line}]);assert.equal(answer.custom.invite,'hug');
- assert.equal(answer.custom.line,'说好了，海边见。');assert.deepEqual(answer.custom.pins,gift.custom.pins);
+ assert.equal(answer.custom.line,'说好了，海边见。');assert.equal(answer.custom.response,undefined);assert.equal(answer.custom.touch,undefined);assert.deepEqual(answer.custom.pins,gift.custom.pins);
  assert.equal(answer.info.from,'冬冬');assert.equal(answer.info.to,'小雪');
  console.log('PASS recipient, merged ink, freeze, hold and release, timer, card and reply');
  await open('index.html');

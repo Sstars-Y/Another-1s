@@ -1,3 +1,4 @@
+import {replyText,drawAnswer} from './answer.js';
 import {loadGiftFile} from './delivery.js';
 import {pairedInk} from './frost.js';
 
@@ -99,6 +100,13 @@ function read(parent,{info,custom}){
   add(section,'h4','', ['第一幕','第二幕','第三幕'][index]+'　'+places[site]+' · '+skies[sky]);
   add(section,'p','',text);
  });
+ if(custom.response){
+  add(letter,'p','paper-echo',replyText(custom.response,info.from));
+  if(custom.response.left.length){
+   const c=add(letter,'canvas','paper-heart-echo');c.width=530;c.height=460;
+   c.setAttribute('aria-label','两人画完的心');drawAnswer(c,custom.response);
+  }
+ }
  add(letter,'p','paper-line',custom.line||info.note);
  const sign=add(letter,'div','paper-sign');
  if(ink.length>=2)inkHeart(sign,ink);

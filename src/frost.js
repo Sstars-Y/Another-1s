@@ -471,5 +471,12 @@ export function frost(canvas) {
     const point = (script ? guide : points)[Math.round(clamp(progress) * (points.length - 1) / 2)];
     return [point[0]/w, point[1]/h];
   }
-  return { resize, reset, draw, stroke, guideAt, setInk };
+  // Keep the right-hand contour near the guide only. Discard timing, pointer
+  // pressure, off-path movements and the full-resolution drawing history.
+  function answer(){
+    if(!script||marks.filter(Boolean).length<4)return [];
+    return joinedPath(script.right,marks).filter((_,i)=>i%2===0)
+      .map(p=>p.map(v=>Math.round(clamp(.5+v/5)*255)));
+  }
+  return { resize, reset, draw, stroke, guideAt, setInk, answer };
 }

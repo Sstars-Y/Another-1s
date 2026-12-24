@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091625"><title>第 61 秒 · 一份可以走进去的圣诞礼物</title>
 <meta name="description" content="把回忆和照片藏进一座雪中的小镇，做成一份能走进去、能回信的圣诞礼物。">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="immersive.css"><link rel="stylesheet" href="story.css"><link rel="stylesheet" href="keepsake.css"><link rel="stylesheet" href="director.css"><link rel="stylesheet" href="unveil.css"><link rel="stylesheet" href="post.css"><link rel="stylesheet" href="paper.css"></head>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="immersive.css"><link rel="stylesheet" href="story.css"><link rel="stylesheet" href="keepsake.css"><link rel="stylesheet" href="director.css"><link rel="stylesheet" href="unveil.css"><link rel="stylesheet" href="post.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="touch.css"></head>
 <body data-phase="home">
 <section id="unavailable" hidden role="alert">
  <div class="kicker">THE 61ST SECOND</div>
@@ -61,6 +61,10 @@
   <div id="elapsed"></div>
   <p id="stillNote"></p>
 </section>
+<div id="echoPanel" hidden>
+ <canvas id="echoInk" width="530" height="460" role="img" aria-label="两人共同画完的心"></canvas>
+ <p id="echoCaption"></p><button class="plain" id="echoAgain">再看一次</button>
+</div>
 <div id="controls" hidden>
   <div id="chapterNav" hidden>
    <button id="chapterBack" class="plain">上一幕</button>
@@ -99,10 +103,17 @@
     <button type="button" id="undoStory" class="plain" hidden>撤销</button>
    </div>
    <label><span id="noteLabel">想说的话</span><textarea id="note" rows="2" maxlength="48" placeholder="有句话，我留到了今天。"></textarea></label>
+   <div id="responseRow" hidden>
+    <div>随回信捎去</div>
+    <label><input type="checkbox" id="includeAction"><span id="actionName"></span></label>
+    <label><input type="checkbox" id="includeTime"><span id="durationName"></span></label>
+    <label><input type="checkbox" id="includeHeart"><span>合画的心</span></label>
+   </div>
   </section>
   <section>
    <div id="pastLetter" hidden></div>
    <button type="button" id="scenePreview" aria-label="预览人物与风景"><span id="designCaption"></span></button>
+   <button type="button" id="touchEntry" class="plain"><svg><use href="#hand"/></svg><span>留一点指尖的光</span></button>
    <details id="details">
     <summary>布置小镇 <span>人物、照片与邀请</span></summary>
     <div class="createTools">

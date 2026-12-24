@@ -23,7 +23,7 @@ async function pageFor(width,height,url=launch,online=false){
  p.setDefaultTimeout(9000);
  if(online)await p.route('**/*',route=>{
    const full=route.request().url(),file=full.startsWith(site)?new URL(full).pathname.slice(1)||'index.html':'';
-   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','post.css','paper.css','hands/lens.js'].includes(file))return route.fulfill({path:resolve(file)});
+   if(['index.html','winter.js','style.css','immersive.css','director.css','keepsake.css','story.css','unveil.css','post.css','paper.css','touch.css','hands/lens.js'].includes(file))return route.fulfill({path:resolve(file)});
    issues.push(full);return route.abort();
  });
  else await p.context().setOffline(true);

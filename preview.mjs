@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
-const allowed=new Set(['index.html','style.css','immersive.css','story.css','keepsake.css','unveil.css','director.css',
+const allowed=new Set(['index.html','style.css','immersive.css','story.css','keepsake.css','unveil.css','director.css','post.css','paper.css','touch.css',
  'winter.js','hands/lens.js','hands/hand-worker-bundle.js']);
 const types={html:'text/html',css:'text/css',js:'text/javascript'};
 export async function preview(port=0){
